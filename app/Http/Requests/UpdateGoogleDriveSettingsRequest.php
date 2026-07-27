@@ -8,7 +8,7 @@ class UpdateGoogleDriveSettingsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->isDosen() === true;
     }
 
     public function rules(): array
@@ -21,7 +21,7 @@ class UpdateGoogleDriveSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'root_folder_id.required' => 'ID folder utama wajib diisi.',
+            'root_folder_id.required' => 'ID folder Google Drive wajib diisi.',
         ];
     }
 }

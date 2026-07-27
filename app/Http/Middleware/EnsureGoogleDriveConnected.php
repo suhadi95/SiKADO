@@ -17,7 +17,13 @@ class EnsureGoogleDriveConnected
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($this->settings->isConnected()) {
+        $user = $request->user();
+
+        if (! $user || $user->isAdmin()) {
+            return $next($request);
+        }
+
+        if ($user->isDriveConnected()) {
             return $next($request);
         }
 
@@ -25,21 +31,28 @@ class EnsureGoogleDriveConnected
             return $next($request);
         }
 
-        if ($this->settings->isConfigured()) {
-            $this->drive->resetClient();
-            $result = $this->drive->testConnection();
-
-            if ($result['success']) {
-                return $next($request);
-            }
-        }
-
         if (! $this->settings->hasBuiltInCredentials()) {
             return redirect()
                 ->route('settings.index')
                 ->with(
                     'error',
-                    'Kredensial Google Drive belum dikonfigurasi di aplikasi. Periksa file .env dan service-account.json.'
+                    'Kredensial Google Drive belum dikonfigurasi. Hubungi administrator.'
+                );
+        }
+
+        if ($user->hasDriveFolder()) {
+            $this->drive->resetClient();
+            $result = $this->drive->testUserFolderConnection($user);
+
+            if ($result['success']) {
+                return $next($request);
+            }
+
+            return redirect()
+                ->route('settings.index')
+                ->with(
+                    'error',
+                    'Google Drive belum terhubung: '.$result['message']
                 );
         }
 
@@ -47,7 +60,7 @@ class EnsureGoogleDriveConnected
             ->route('settings.index')
             ->with(
                 'error',
-                'Google Drive belum terhubung. Isi ID folder utama di Pengaturan, lalu uji koneksi.'
+                'Google Drive belum terhubung. Isi ID folder Drive Anda di Pengaturan, lalu uji koneksi.'
             );
     }
 }

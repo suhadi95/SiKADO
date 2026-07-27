@@ -13,6 +13,7 @@ class HistoryController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = $request->user();
         $sort = $request->input('sort');
 
         $filters = [
@@ -25,6 +26,7 @@ class HistoryController extends Controller
         ];
 
         $activities = Activity::query()
+            ->forUser($user)
             ->with(['category', 'files'])
             ->withCount('files')
             ->filter($filters)
@@ -34,7 +36,7 @@ class HistoryController extends Controller
 
         return view('history', [
             'activities' => $activities,
-            'categories' => Category::query()->ordered()->get(),
+            'categories' => Category::query()->forUser($user)->ordered()->get(),
             'statuses' => ActivityStatus::cases(),
             'filters' => $filters,
             'fileTypes' => ActivityFileType::cases(),

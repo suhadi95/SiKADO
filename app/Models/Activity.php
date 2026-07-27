@@ -16,6 +16,7 @@ class Activity extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'user_id',
         'category_id',
         'activity_date',
         'name',
@@ -44,9 +45,35 @@ class Activity extends Model
         ];
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function scopeForUser(Builder $query, User|int $user): Builder
+    {
+        $userId = $user instanceof User ? $user->id : $user;
+
+        return $query->where('user_id', $userId);
+    }
+
+    public function scopeIncomplete(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q) {
+            $q->where('drive_sync_failed', true)
+                ->orWhereNull('drive_folder_id')
+                ->orWhere(function (Builder $inner) {
+                    $inner->where('requires_evidence', true)
+                        ->whereDoesntHave('files', function (Builder $files) {
+                            $files->where('type', ActivityFileType::Evidence->value);
+                        });
+                });
+        });
     }
 
     public function files(): HasMany
@@ -164,6 +191,9 @@ class Activity extends Model
             })
             ->when($filters['category_id'] ?? null, function (Builder $q, $categoryId) {
                 $q->where('category_id', $categoryId);
+            })
+            ->when($filters['user_id'] ?? null, function (Builder $q, $userId) {
+                $q->where('user_id', $userId);
             })
             ->when($filters['month'] ?? null, function (Builder $q, $month) {
                 $q->whereMonth('activity_date', (int) $month);

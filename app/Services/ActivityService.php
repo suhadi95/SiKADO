@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Enums\ActivityFileType;
 use App\Models\Activity;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Throwable;
 
 class ActivityService
@@ -14,10 +16,17 @@ class ActivityService
         protected FileNamingService $naming
     ) {}
 
-    public function create(array $data, array $basicFiles = []): Activity
+    public function create(array $data, array $basicFiles = [], ?User $user = null): Activity
     {
-        return DB::transaction(function () use ($data, $basicFiles) {
+        $user ??= auth()->user();
+
+        if (! $user instanceof User) {
+            throw new RuntimeException('Pengguna tidak terautentikasi.');
+        }
+
+        return DB::transaction(function () use ($data, $basicFiles, $user) {
             $activity = Activity::query()->create([
+                'user_id' => $user->id,
                 'category_id' => $data['category_id'],
                 'activity_date' => $data['activity_date'],
                 'name' => $data['name'],
@@ -26,7 +35,7 @@ class ActivityService
                 'drive_sync_failed' => false,
             ]);
 
-            $this->syncDriveFolder($activity);
+            $syncError = $this->syncDriveFolder($activity, $user);
 
             if ($basicFiles !== [] && $activity->drive_folder_id && ! $activity->drive_sync_failed) {
                 app(ActivityFileService::class)->upload(
@@ -36,7 +45,13 @@ class ActivityService
                 );
             }
 
-            return $activity->fresh(['category', 'files']);
+            $activity = $activity->fresh(['category', 'files']);
+
+            if ($syncError) {
+                $activity->setAttribute('drive_sync_error', $syncError);
+            }
+
+            return $activity;
         });
     }
 
@@ -44,6 +59,7 @@ class ActivityService
     {
         return DB::transaction(function () use ($activity, $data) {
             $oldFolderName = $activity->drive_folder_name;
+            $user = $activity->user ?? auth()->user();
 
             $activity->fill([
                 'category_id' => $data['category_id'],
@@ -56,6 +72,7 @@ class ActivityService
             $activity->save();
 
             $newFolderName = $activity->drive_folder_name;
+            $syncError = null;
 
             if ($activity->drive_folder_id && $oldFolderName !== $newFolderName) {
                 try {
@@ -64,14 +81,21 @@ class ActivityService
                         'drive_folder_url' => $folder['url'],
                         'drive_sync_failed' => false,
                     ]);
-                } catch (Throwable) {
+                } catch (Throwable $e) {
+                    $syncError = $this->drive->friendlyError($e);
                     $activity->update(['drive_sync_failed' => true]);
                 }
             } elseif (! $activity->drive_folder_id || $activity->drive_sync_failed) {
-                $this->syncDriveFolder($activity);
+                $syncError = $this->syncDriveFolder($activity, $user instanceof User ? $user : null);
             }
 
-            return $activity->fresh(['category', 'files']);
+            $activity = $activity->fresh(['category', 'files']);
+
+            if ($syncError) {
+                $activity->setAttribute('drive_sync_error', $syncError);
+            }
+
+            return $activity;
         });
     }
 
@@ -104,11 +128,16 @@ class ActivityService
         });
     }
 
-    public function syncDriveFolder(Activity $activity): Activity
+    /**
+     * @return string|null Pesan error jika gagal, null jika sukses.
+     */
+    public function syncDriveFolder(Activity $activity, ?User $user = null): ?string
     {
+        $user ??= $activity->user ?? auth()->user();
+
         try {
-            if (! $this->drive->isConfigured()) {
-                throw new \RuntimeException('Google Drive belum dikonfigurasi.');
+            if (! $user instanceof User || ! $this->drive->isConfigured($user)) {
+                throw new RuntimeException('Google Drive belum dikonfigurasi. Atur ID folder di Pengaturan.');
             }
 
             if ($activity->drive_folder_id) {
@@ -117,7 +146,11 @@ class ActivityService
                     $activity->drive_folder_name
                 );
             } else {
-                $folder = $this->drive->createFolder($activity->drive_folder_name);
+                $folder = $this->drive->createFolder(
+                    $activity->drive_folder_name,
+                    $user->drive_root_folder_id,
+                    $user
+                );
             }
 
             $activity->update([
@@ -125,12 +158,16 @@ class ActivityService
                 'drive_folder_url' => $folder['url'],
                 'drive_sync_failed' => false,
             ]);
-        } catch (Throwable) {
+
+            return null;
+        } catch (Throwable $e) {
+            $message = $this->drive->friendlyError($e);
+
             $activity->update([
                 'drive_sync_failed' => true,
             ]);
-        }
 
-        return $activity->fresh();
+            return $message;
+        }
     }
 }

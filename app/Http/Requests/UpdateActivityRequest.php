@@ -9,15 +9,26 @@ class UpdateActivityRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $activity = $this->route('activity');
+
+        return $this->user()?->isDosen() === true
+            && $activity
+            && $activity->user_id === $this->user()->id;
     }
 
     public function rules(): array
     {
+        $userId = $this->user()->id;
+
         return [
             'activity_date' => ['required', 'date'],
             'name' => ['required', 'string', 'max:255'],
-            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('deleted_at')],
+            'category_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')
+                    ->where(fn ($q) => $q->where('user_id', $userId)->whereNull('deleted_at')),
+            ],
             'requires_evidence' => ['required', 'boolean'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ];
@@ -28,5 +39,12 @@ class UpdateActivityRequest extends FormRequest
         $this->merge([
             'requires_evidence' => $this->boolean('requires_evidence'),
         ]);
+    }
+
+    public function messages(): array
+    {
+        return [
+            'category_id.exists' => 'Kategori tidak valid.',
+        ];
     }
 }

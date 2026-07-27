@@ -24,12 +24,14 @@ class ActivityFileService
     public function upload(Activity $activity, ActivityFileType $type, array $files): array
     {
         if (! $activity->drive_folder_id || $activity->drive_sync_failed) {
-            $this->ensureDriveFolder($activity);
+            $error = app(ActivityService::class)->syncDriveFolder($activity);
             $activity->refresh();
-        }
 
-        if (! $activity->drive_folder_id || $activity->drive_sync_failed) {
-            throw new RuntimeException('Folder Google Drive kegiatan bermasalah. Periksa pengaturan Google Drive.');
+            if ($error || ! $activity->drive_folder_id || $activity->drive_sync_failed) {
+                throw new RuntimeException(
+                    $error ?: 'Folder Google Drive kegiatan bermasalah. Periksa pengaturan folder Drive Anda.'
+                );
+            }
         }
 
         return DB::transaction(function () use ($activity, $type, $files) {
@@ -51,7 +53,15 @@ class ActivityFileService
                         $storedName
                     );
                 } catch (Throwable $e) {
-                    throw new RuntimeException('Gagal mengunggah file ke Google Drive: '.$e->getMessage(), 0, $e);
+                    if ($e instanceof RuntimeException) {
+                        throw $e;
+                    }
+
+                    throw new RuntimeException(
+                        'Gagal mengunggah file ke Google Drive: '.$this->drive->friendlyError($e),
+                        0,
+                        $e
+                    );
                 }
 
                 $activityFile = ActivityFile::query()->create([
@@ -70,31 +80,5 @@ class ActivityFileService
 
             return $created;
         });
-    }
-
-    protected function ensureDriveFolder(Activity $activity): void
-    {
-        try {
-            if (! $this->drive->isConfigured()) {
-                throw new RuntimeException('Google Drive belum dikonfigurasi.');
-            }
-
-            if ($activity->drive_folder_id) {
-                $folder = $this->drive->renameFolder(
-                    $activity->drive_folder_id,
-                    $activity->drive_folder_name
-                );
-            } else {
-                $folder = $this->drive->createFolder($activity->drive_folder_name);
-            }
-
-            $activity->update([
-                'drive_folder_id' => $folder['id'],
-                'drive_folder_url' => $folder['url'],
-                'drive_sync_failed' => false,
-            ]);
-        } catch (Throwable) {
-            $activity->update(['drive_sync_failed' => true]);
-        }
     }
 }

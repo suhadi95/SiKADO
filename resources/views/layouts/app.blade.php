@@ -48,6 +48,17 @@
                             Pasang
                         </button>
                     </template>
+                    @auth
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button
+                                type="submit"
+                                class="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                            >
+                                Keluar
+                            </button>
+                        </form>
+                    @endauth
                 </div>
             </div>
         </header>

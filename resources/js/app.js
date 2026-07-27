@@ -1,12 +1,7 @@
 import './bootstrap';
-import * as Turbo from '@hotwired/turbo';
 import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
-window.Turbo = Turbo;
-
-// Turbo hanya untuk link yang opt-in (bottom-nav memakai data-turbo="true").
-Turbo.session.drive = false;
 
 document.addEventListener('alpine:init', () => {
     Alpine.store('toast', {
@@ -201,23 +196,6 @@ function consumePageFlash() {
         el.remove();
     }
 }
-
-document.addEventListener('turbo:before-render', () => {
-    if (typeof Alpine.destroyTree === 'function') {
-        Alpine.destroyTree(document.body);
-    }
-});
-
-document.addEventListener('turbo:render', () => {
-    if (typeof Alpine.initTree === 'function') {
-        Alpine.initTree(document.body);
-    }
-});
-
-document.addEventListener('turbo:load', () => {
-    Alpine.store('loading').hide();
-    consumePageFlash();
-});
 
 document.addEventListener('DOMContentLoaded', () => {
     consumePageFlash();

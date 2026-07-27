@@ -8,7 +8,11 @@ class UpdateCategoryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $category = $this->route('category');
+
+        return $this->user()?->isDosen() === true
+            && $category
+            && $category->user_id === $this->user()->id;
     }
 
     public function rules(): array

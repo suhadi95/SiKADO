@@ -20,37 +20,59 @@ class SettingsController extends Controller
 
     public function index(): View
     {
-        if ($this->settings->isConfigured() && ! $this->settings->isConnected()) {
+        $user = auth()->user();
+
+        if ($this->settings->hasBuiltInCredentials()
+            && $user->hasDriveFolder()
+            && ! $user->isDriveConnected()) {
             $this->drive->resetClient();
-            $this->drive->testConnection();
+            $this->drive->testUserFolderConnection($user);
+            $user->refresh();
         }
 
         return view('settings.index', [
-            'drive' => $this->settings->getDriveSettings(),
-            'categories' => Category::query()->ordered()->get(),
+            'drive' => array_merge(
+                $this->settings->getApiSettings(),
+                $user->getDriveSettings()
+            ),
+            'categories' => Category::query()->forUser($user)->ordered()->get(),
         ]);
     }
 
     public function updateGoogleDrive(UpdateGoogleDriveSettingsRequest $request): RedirectResponse
     {
-        $this->settings->setRootFolderId($request->validated('root_folder_id'));
+        $user = $request->user();
+
+        $user->forceFill([
+            'drive_root_folder_id' => $request->validated('root_folder_id'),
+            'drive_connection_status' => 'belum_diuji',
+            'drive_connection_message' => 'ID folder disimpan. Menguji koneksi...',
+            'drive_last_checked_at' => now(),
+        ])->save();
 
         $this->drive->resetClient();
-        $this->settings->markConnection('belum_diuji', 'ID folder utama disimpan. Menguji koneksi...');
-
-        $result = $this->drive->testConnection();
+        $result = $this->drive->testUserFolderConnection($user->fresh());
 
         if ($result['success']) {
-            return back()->with('success', 'ID folder utama disimpan. '.$result['message']);
+            return back()->with('success', 'ID folder Drive disimpan. '.$result['message']);
         }
 
-        return back()->with('error', 'ID folder utama disimpan, tetapi uji koneksi gagal: '.$result['message']);
+        return back()->with(
+            'error',
+            'ID folder Drive disimpan, tetapi uji koneksi gagal: '.$result['message']
+        );
     }
 
     public function testGoogleDrive(): RedirectResponse
     {
+        $user = auth()->user();
+
+        if (! $user->hasDriveFolder()) {
+            return back()->with('error', 'Isi ID folder Google Drive terlebih dahulu.');
+        }
+
         $this->drive->resetClient();
-        $result = $this->drive->testConnection();
+        $result = $this->drive->testUserFolderConnection($user);
 
         if ($result['success']) {
             return back()->with('success', $result['message']);
@@ -61,9 +83,11 @@ class SettingsController extends Controller
 
     public function storeCategory(StoreCategoryRequest $request): RedirectResponse
     {
-        $maxOrder = (int) Category::query()->max('sort_order');
+        $user = $request->user();
+        $maxOrder = (int) Category::query()->forUser($user)->max('sort_order');
 
         Category::query()->create([
+            'user_id' => $user->id,
             'name' => $request->validated('name'),
             'color' => $request->validated('color'),
             'is_active' => $request->boolean('is_active', true),
@@ -75,6 +99,8 @@ class SettingsController extends Controller
 
     public function updateCategory(UpdateCategoryRequest $request, Category $category): RedirectResponse
     {
+        $this->authorizeCategory($category);
+
         $category->update([
             'name' => $request->validated('name'),
             'color' => $request->validated('color'),
@@ -86,6 +112,8 @@ class SettingsController extends Controller
 
     public function toggleCategory(Category $category): RedirectResponse
     {
+        $this->authorizeCategory($category);
+
         $category->update([
             'is_active' => ! $category->is_active,
         ]);
@@ -97,6 +125,8 @@ class SettingsController extends Controller
 
     public function destroyCategory(Category $category): RedirectResponse
     {
+        $this->authorizeCategory($category);
+
         if ($category->activities()->exists()) {
             return back()->with(
                 'error',
@@ -107,5 +137,12 @@ class SettingsController extends Controller
         $category->delete();
 
         return back()->with('success', 'Kategori berhasil dihapus.');
+    }
+
+    protected function authorizeCategory(Category $category): void
+    {
+        if ($category->user_id !== auth()->id()) {
+            abort(403);
+        }
     }
 }

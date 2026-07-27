@@ -13,7 +13,11 @@ class UploadActivityFileRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        $activity = $this->route('activity');
+
+        return $this->user()?->isDosen() === true
+            && $activity
+            && $activity->user_id === $this->user()->id;
     }
 
     public function rules(): array
@@ -22,8 +26,6 @@ class UploadActivityFileRequest extends FormRequest
             'files' => ['required', 'array', 'min:1'],
             'files.*' => [
                 'required',
-                // Validasi berdasarkan ekstensi (bukan MIME).
-                // PPTX/DOCX/XLSX sering terdeteksi sebagai application/zip di server.
                 File::default()
                     ->extensions(self::ALLOWED_EXTENSIONS)
                     ->max(51200),

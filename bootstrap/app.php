@@ -11,8 +11,21 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->redirectGuestsTo('/login');
+        $middleware->redirectUsersTo(function () {
+            $user = auth()->user();
+
+            if ($user?->isAdmin()) {
+                return route('admin.incomplete.index');
+            }
+
+            return route('dashboard');
+        });
+
         $middleware->alias([
             'drive.connected' => \App\Http\Middleware\EnsureGoogleDriveConnected::class,
+            'role' => \App\Http\Middleware\EnsureUserHasRole::class,
+            'active' => \App\Http\Middleware\EnsureUserIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

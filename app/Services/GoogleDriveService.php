@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Google\Client as GoogleClient;
 use Google\Service\Drive;
 use Google\Service\Drive\DriveFile;
@@ -18,18 +19,29 @@ class GoogleDriveService
         protected SettingService $settings
     ) {}
 
-    public function isConfigured(): bool
+    public function hasApiCredentials(): bool
     {
-        return $this->settings->isConfigured();
+        return $this->settings->hasApiCredentials();
+    }
+
+    public function isConfigured(?User $user = null): bool
+    {
+        return $this->settings->isConfiguredForUser($user);
     }
 
     public function getClient(): GoogleClient
     {
+        // OAuth dipakai untuk Drive pribadi (punya kuota unggah).
+        // Service Account tidak punya kuota di Gmail pribadi — sering gagal unggah file.
         if ($this->settings->hasOAuthCredentials()) {
             return $this->getOAuthClient();
         }
 
-        return $this->getServiceAccountClient();
+        if ($this->settings->hasServiceAccount()) {
+            return $this->getServiceAccountClient();
+        }
+
+        throw new RuntimeException('Kredensial Google Drive belum dikonfigurasi.');
     }
 
     protected function getServiceAccountClient(): GoogleClient
@@ -86,19 +98,65 @@ class GoogleDriveService
         $this->drive = null;
     }
 
-    public function testConnection(): array
+    /**
+     * Uji kredensial API Google (tanpa folder user) — untuk admin.
+     */
+    public function testApiConnection(): array
     {
         try {
             $this->resetClient();
 
-            if (! $this->settings->isConfigured()) {
-                throw new RuntimeException('Kredensial Google Drive (.env + service-account.json) dan ID folder utama belum lengkap.');
+            if (! $this->settings->hasBuiltInCredentials()) {
+                throw new RuntimeException(
+                    'Kredensial Google Drive belum lengkap. Isi Client ID, Client Secret, dan Refresh Token OAuth di Pengaturan Google API.'
+                );
             }
 
-            $rootFolderId = $this->settings->getRootFolderId();
+            $about = $this->getDrive()->about->get([
+                'fields' => 'user(displayName,emailAddress)',
+            ]);
+
+            $user = $about->getUser();
+            $label = $user?->getEmailAddress() ?: ($user?->getDisplayName() ?: 'Akun Google');
+
+            $authLabel = $this->settings->usesOAuth()
+                ? 'OAuth akun Google'
+                : 'Service Account';
+
+            $message = 'Kredensial API valid ('.$authLabel.'). Terhubung sebagai: '.$label;
+            $this->settings->markApiConnection('terhubung', $message);
+
+            return [
+                'success' => true,
+                'message' => $message,
+            ];
+        } catch (Throwable $e) {
+            $message = $this->friendlyError($e);
+            $this->settings->markApiConnection('gagal', $message);
+
+            return [
+                'success' => false,
+                'message' => $message,
+            ];
+        }
+    }
+
+    /**
+     * Uji koneksi ke folder Drive milik dosen.
+     */
+    public function testUserFolderConnection(User $user): array
+    {
+        try {
+            $this->resetClient();
+
+            if (! $this->settings->hasBuiltInCredentials()) {
+                throw new RuntimeException('Kredensial Google Drive belum dikonfigurasi di server. Hubungi administrator.');
+            }
+
+            $rootFolderId = $user->drive_root_folder_id;
 
             if (! $rootFolderId) {
-                throw new RuntimeException('ID folder utama belum diisi.');
+                throw new RuntimeException('ID folder Google Drive belum diisi.');
             }
 
             $file = $this->getDrive()->files->get($rootFolderId, [
@@ -112,18 +170,16 @@ class GoogleDriveService
 
             $this->uploadProbeFile($rootFolderId);
 
-            $authLabel = $this->settings->hasOAuthCredentials()
-                ? 'OAuth akun Google Anda'
+            $authLabel = $this->settings->usesOAuth()
+                ? 'OAuth akun Google'
                 : 'Service Account';
 
-            $this->settings->markConnection(
-                'terhubung',
-                'Koneksi berhasil ke folder: '.$file->getName().' ('.$authLabel.'). Uji unggah file berhasil.'
-            );
+            $message = 'Koneksi berhasil ke folder: '.$file->getName().' ('.$authLabel.'). Uji unggah file berhasil.';
+            $user->markDriveConnection('terhubung', $message);
 
             return [
                 'success' => true,
-                'message' => 'Koneksi berhasil. Folder: '.$file->getName().'. Uji unggah file berhasil.',
+                'message' => $message,
                 'folder' => [
                     'id' => $file->getId(),
                     'name' => $file->getName(),
@@ -132,7 +188,7 @@ class GoogleDriveService
             ];
         } catch (Throwable $e) {
             $message = $this->friendlyError($e);
-            $this->settings->markConnection('gagal', $message);
+            $user->markDriveConnection('gagal', $message);
 
             return [
                 'success' => false,
@@ -141,12 +197,24 @@ class GoogleDriveService
         }
     }
 
-    public function createFolder(string $name, ?string $parentId = null): array
+    /** @deprecated Gunakan testUserFolderConnection() atau testApiConnection() */
+    public function testConnection(?User $user = null): array
     {
-        $parentId ??= $this->settings->getRootFolderId();
+        $user ??= auth()->user();
+
+        if ($user instanceof User) {
+            return $this->testUserFolderConnection($user);
+        }
+
+        return $this->testApiConnection();
+    }
+
+    public function createFolder(string $name, ?string $parentId = null, ?User $user = null): array
+    {
+        $parentId ??= $this->resolveRootFolderId($user);
 
         if (! $parentId) {
-            throw new RuntimeException('ID folder utama belum dikonfigurasi.');
+            throw new RuntimeException('ID folder Google Drive belum dikonfigurasi. Atur di Pengaturan.');
         }
 
         $metadata = new DriveFile([
@@ -155,10 +223,14 @@ class GoogleDriveService
             'parents' => [$parentId],
         ]);
 
-        $folder = $this->getDrive()->files->create($metadata, [
-            'fields' => 'id,name,webViewLink',
-            'supportsAllDrives' => true,
-        ]);
+        try {
+            $folder = $this->getDrive()->files->create($metadata, [
+                'fields' => 'id,name,webViewLink',
+                'supportsAllDrives' => true,
+            ]);
+        } catch (Throwable $e) {
+            throw new RuntimeException($this->friendlyError($e), 0, $e);
+        }
 
         return [
             'id' => $folder->getId(),
@@ -173,10 +245,14 @@ class GoogleDriveService
             'name' => $this->sanitizeDriveName($name),
         ]);
 
-        $folder = $this->getDrive()->files->update($folderId, $metadata, [
-            'fields' => 'id,name,webViewLink',
-            'supportsAllDrives' => true,
-        ]);
+        try {
+            $folder = $this->getDrive()->files->update($folderId, $metadata, [
+                'fields' => 'id,name,webViewLink',
+                'supportsAllDrives' => true,
+            ]);
+        } catch (Throwable $e) {
+            throw new RuntimeException($this->friendlyError($e), 0, $e);
+        }
 
         return [
             'id' => $folder->getId(),
@@ -225,9 +301,13 @@ class GoogleDriveService
 
     public function deleteFile(string $fileId): void
     {
-        $this->getDrive()->files->delete($fileId, [
-            'supportsAllDrives' => true,
-        ]);
+        try {
+            $this->getDrive()->files->delete($fileId, [
+                'supportsAllDrives' => true,
+            ]);
+        } catch (Throwable $e) {
+            throw new RuntimeException($this->friendlyError($e), 0, $e);
+        }
     }
 
     public function deleteFolder(string $folderId): void
@@ -235,13 +315,24 @@ class GoogleDriveService
         $this->deleteFile($folderId);
     }
 
-    public function getRootFolderUrl(): ?string
+    public function getRootFolderUrl(?User $user = null): ?string
     {
-        $folderId = $this->settings->getRootFolderId();
+        $folderId = $this->resolveRootFolderId($user);
 
         return $folderId
             ? 'https://drive.google.com/drive/folders/'.$folderId
             : null;
+    }
+
+    protected function resolveRootFolderId(?User $user = null): ?string
+    {
+        $user ??= auth()->user();
+
+        if ($user instanceof User && filled($user->drive_root_folder_id)) {
+            return $user->drive_root_folder_id;
+        }
+
+        return null;
     }
 
     protected function uploadProbeFile(string $folderId): void
@@ -280,7 +371,7 @@ class GoogleDriveService
         return $name;
     }
 
-    protected function friendlyError(Throwable $e): string
+    public function friendlyError(Throwable $e): string
     {
         $message = $e->getMessage();
 
@@ -293,19 +384,23 @@ class GoogleDriveService
 
         if (str_contains($message, 'storageQuotaExceeded')
             || str_contains($message, 'Service Accounts do not have storage quota')) {
-            return 'Upload gagal: akun Service Account tidak memiliki kuota penyimpanan. Untuk Google Drive pribadi (@gmail.com), konfigurasi OAuth di file .env aplikasi.';
+            return 'Upload gagal: Service Account tidak punya kuota di Google Drive pribadi. Pastikan Refresh Token OAuth sudah diisi di Pengaturan Admin agar unggah memakai akun Google (bukan Service Account).';
         }
 
         if (str_contains($message, 'File not found') || str_contains($message, '404')) {
-            return 'Folder tidak ditemukan. Pastikan ID folder benar dan telah dibagikan ke Service Account (atau OAuth sudah diisi).';
+            return 'Folder tidak ditemukan. Pastikan ID folder benar dan folder dibagikan ke “siapa saja yang memiliki link” dengan akses Editor.';
         }
 
         if (str_contains($message, 'invalid_grant') || str_contains($message, 'Invalid credentials')) {
-            return 'Kredensial Google Drive tidak valid. Periksa JSON Service Account atau Refresh Token OAuth.';
+            return 'Kredensial OAuth tidak valid. Perbarui Client ID, Client Secret, dan Refresh Token di Pengaturan Admin.';
         }
 
         if (str_contains($message, 'Insufficient Permission') || str_contains($message, '403')) {
-            return 'Akses ditolak. Bagikan folder utama ke Service Account (Editor) atau gunakan OAuth akun Google Anda.';
+            return 'Akses ditolak. Bagikan folder ke “siapa saja yang memiliki link” sebagai Editor, lalu coba lagi.';
+        }
+
+        if (str_contains($message, 'Gagal terhubung ke Google Drive:')) {
+            return $message;
         }
 
         return 'Gagal terhubung ke Google Drive: '.$message;

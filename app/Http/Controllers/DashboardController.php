@@ -13,20 +13,23 @@ class DashboardController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = $request->user();
         $filters = $this->filters($request);
 
-        $baseQuery = Activity::query()->with(['category', 'files']);
+        $baseQuery = Activity::query()->forUser($user)->with(['category', 'files']);
 
         $total = (clone $baseQuery)->count();
         $needsEvidence = (clone $baseQuery)->needsEvidence()->count();
         $complete = (clone $baseQuery)->get()->filter(fn (Activity $a) => $a->status->isComplete())->count();
 
         $byCategory = Category::query()
+            ->forUser($user)
             ->ordered()
-            ->withCount('activities')
+            ->withCount(['activities' => fn ($q) => $q->where('user_id', $user->id)])
             ->get();
 
         $activities = Activity::query()
+            ->forUser($user)
             ->with(['category', 'files'])
             ->needsEvidence()
             ->filter($filters)
@@ -42,7 +45,7 @@ class DashboardController extends Controller
                 'by_category' => $byCategory,
             ],
             'activities' => $activities,
-            'categories' => Category::query()->ordered()->get(),
+            'categories' => Category::query()->forUser($user)->ordered()->get(),
             'statuses' => ActivityStatus::cases(),
             'filters' => $filters,
             'fileTypes' => ActivityFileType::cases(),

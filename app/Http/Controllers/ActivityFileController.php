@@ -30,6 +30,10 @@ class ActivityFileController extends Controller
         Activity $activity,
         ActivityFileType $type
     ): RedirectResponse {
+        if ($activity->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
         try {
             $uploaded = $this->files->upload(
                 $activity,

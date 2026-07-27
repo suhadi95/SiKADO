@@ -4,14 +4,14 @@
 @section('heading', 'Pengaturan')
 
 @section('content')
-    @if (! app(\App\Services\SettingService::class)->isConnected())
+    @if (! auth()->user()->isDriveConnected())
         <div class="mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
             <p class="font-semibold">Google Drive belum terhubung</p>
             <p class="mt-0.5 leading-relaxed">
                 @if (! ($drive['has_credentials'] ?? false))
-                    Kredensial belum dikonfigurasi di aplikasi (.env / service-account.json).
+                    Kredensial Google API belum dikonfigurasi di server. Hubungi administrator.
                 @else
-                    Isi <strong>ID folder utama</strong>, lalu Simpan atau Uji Koneksi.
+                    Isi <strong>ID folder Google Drive</strong> Anda, lalu Simpan atau Uji Koneksi.
                 @endif
             </p>
         </div>
@@ -21,8 +21,8 @@
         <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
             <div class="mb-2.5 flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                    <h2 class="text-sm font-bold text-slate-900">Google Drive</h2>
-                    <p class="mt-0.5 text-[11px] text-slate-500">Hanya ID folder utama yang diatur di sini.</p>
+                    <h2 class="text-sm font-bold text-slate-900">Folder Google Drive</h2>
+                    <p class="mt-0.5 text-[11px] text-slate-500">Folder utama milik Anda untuk menyimpan kegiatan.</p>
                 </div>
                 @php
                     $status = $drive['connection_status'] ?? 'belum_dikonfigurasi';
@@ -45,12 +45,9 @@
 
             <div class="mb-2.5 rounded-lg bg-slate-50 px-2.5 py-2 text-xs text-slate-600">
                 @if ($drive['has_credentials'])
-                    <p class="font-medium text-emerald-700">Kredensial: terkonfigurasi di aplikasi</p>
-                    @if ($drive['client_email'])
-                        <p class="mt-0.5 truncate text-[11px] text-slate-500">{{ $drive['client_email'] }}</p>
-                    @endif
+                    <p class="font-medium text-emerald-700">Kredensial API: tersedia</p>
                 @else
-                    <p class="font-medium text-amber-700">Kredensial belum dikonfigurasi</p>
+                    <p class="font-medium text-amber-700">Kredensial API belum dikonfigurasi. Hubungi administrator.</p>
                 @endif
             </div>
 
@@ -65,6 +62,25 @@
                 </p>
             @endif
 
+            <div class="mb-2.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-2 text-xs leading-relaxed text-sky-950">
+                <p class="font-semibold">Panduan berbagi folder</p>
+                <ol class="mt-1 list-decimal space-y-1 pl-4">
+                    <li>Buat atau buka folder Google Drive yang akan dipakai untuk kegiatan.</li>
+                    <li>
+                        Klik <strong>Bagikan</strong> → pilih
+                        <strong>Siapa saja yang memiliki link</strong> → peran
+                        <strong>Editor</strong> → Salin link.
+                    </li>
+                    <li>
+                        Dari link tersebut, salin ID folder (bagian setelah
+                        <code class="text-[10px]">/folders/</code>), lalu tempel di bawah.
+                    </li>
+                </ol>
+                <p class="mt-1.5 text-[11px] text-sky-800/80">
+                    Contoh: <code class="break-all text-[10px]">https://drive.google.com/drive/folders/<strong>ID_FOLDER_INI</strong></code>
+                </p>
+            </div>
+
             <form
                 method="POST"
                 action="{{ route('settings.google-drive.update') }}"
@@ -75,7 +91,7 @@
                 @method('PUT')
 
                 <div>
-                    <label class="mb-0.5 block text-xs font-semibold text-slate-700">ID Folder Utama</label>
+                    <label class="mb-0.5 block text-xs font-semibold text-slate-700">ID Folder Google Drive</label>
                     <input
                         type="text"
                         name="root_folder_id"
@@ -118,7 +134,7 @@
 
         <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
             <h2 class="text-sm font-bold text-slate-900">Kategori Kegiatan</h2>
-            <p class="mt-0.5 text-[11px] text-slate-500">Klasifikasi kegiatan dosen.</p>
+            <p class="mt-0.5 text-[11px] text-slate-500">Klasifikasi kegiatan Anda.</p>
 
             <form
                 method="POST"
@@ -273,5 +289,7 @@
                 </template>
             </div>
         </section>
+
+        @include('components.password-form')
     </div>
 @endsection

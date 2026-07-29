@@ -7,6 +7,7 @@ use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -56,13 +57,33 @@ class DashboardController extends Controller
     {
         $sort = $request->input('sort');
 
+        $dateFrom = $this->validDate($request->input('date_from'));
+        $dateTo = $this->validDate($request->input('date_to'));
+
+        if ($dateFrom && $dateTo && $dateFrom > $dateTo) {
+            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
+        }
+
         return [
             'name' => $request->string('name')->trim()->toString() ?: null,
             'category_id' => $request->input('category_id') ?: null,
-            'month' => $request->input('month') ?: null,
-            'year' => $request->input('year') ?: null,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
             'status' => $request->input('status') ?: null,
             'sort' => $sort === 'date_asc' ? 'date_asc' : 'date_desc',
         ];
+    }
+
+    protected function validDate(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

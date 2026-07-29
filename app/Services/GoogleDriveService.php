@@ -117,14 +117,19 @@ class GoogleDriveService
             ]);
 
             $user = $about->getUser();
-            $label = $user?->getEmailAddress() ?: ($user?->getDisplayName() ?: 'Akun Google');
+            $email = $user?->getEmailAddress();
+            $label = $email ?: ($user?->getDisplayName() ?: 'Akun Google');
 
             $authLabel = $this->settings->usesOAuth()
                 ? 'OAuth akun Google'
                 : 'Service Account';
 
             $message = 'Kredensial API valid ('.$authLabel.'). Terhubung sebagai: '.$label;
-            $this->settings->markApiConnection('terhubung', $message);
+            $this->settings->markApiConnection(
+                'terhubung',
+                $message,
+                $email ?: $this->settings->getServiceAccountEmail()
+            );
 
             return [
                 'success' => true,

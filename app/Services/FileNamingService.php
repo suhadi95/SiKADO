@@ -31,16 +31,8 @@ class FileNamingService
         $extension = pathinfo($originalName, PATHINFO_EXTENSION);
         $baseOriginal = pathinfo($originalName, PATHINFO_FILENAME);
         $safeOriginal = $this->sanitizeName($baseOriginal);
-        $datePart = $activity->activity_date->format('y-m-d');
-        $activityName = $this->sanitizeName($activity->name);
 
-        $base = sprintf(
-            '%s %s %s_%s',
-            $prefix,
-            $datePart,
-            $activityName,
-            $safeOriginal
-        );
+        $base = $prefix.'_'.$safeOriginal;
 
         $candidate = $extension !== ''
             ? $base.'.'.$extension

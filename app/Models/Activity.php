@@ -201,6 +201,12 @@ class Activity extends Model
             ->when($filters['year'] ?? null, function (Builder $q, $year) {
                 $q->whereYear('activity_date', (int) $year);
             })
+            ->when($filters['date_from'] ?? null, function (Builder $q, string $dateFrom) {
+                $q->whereDate('activity_date', '>=', $dateFrom);
+            })
+            ->when($filters['date_to'] ?? null, function (Builder $q, string $dateTo) {
+                $q->whereDate('activity_date', '<=', $dateTo);
+            })
             ->when($filters['status'] ?? null, function (Builder $q, string $status) {
                 $this->applyStatusFilter($q, $status);
             });

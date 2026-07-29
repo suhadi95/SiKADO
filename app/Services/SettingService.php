@@ -16,6 +16,8 @@ class SettingService
 
     public const KEY_API_CONNECTION_MESSAGE = 'google_drive_api_connection_message';
 
+    public const KEY_API_ACCOUNT_EMAIL = 'google_drive_api_account_email';
+
     public const KEY_SERVICE_ACCOUNT_JSON = 'google_drive_service_account_json';
 
     public const KEY_OAUTH_CLIENT_ID = 'google_drive_oauth_client_id';
@@ -251,11 +253,27 @@ class SettingService
         return $value ? Carbon::parse($value) : null;
     }
 
-    public function markApiConnection(string $status, ?string $message = null): void
+    public function markApiConnection(string $status, ?string $message = null, ?string $accountEmail = null): void
     {
         Setting::setValue(self::KEY_API_CONNECTION_STATUS, $status);
         Setting::setValue(self::KEY_API_CONNECTION_MESSAGE, $message);
         Setting::setValue(self::KEY_API_LAST_CHECKED_AT, now()->toIso8601String());
+
+        if (filled($accountEmail)) {
+            Setting::setValue(self::KEY_API_ACCOUNT_EMAIL, $accountEmail);
+        }
+    }
+
+    public function getApiAccountEmail(): ?string
+    {
+        $stored = Setting::getValue(self::KEY_API_ACCOUNT_EMAIL);
+
+        if (filled($stored)) {
+            return (string) $stored;
+        }
+
+        // Fallback: email Service Account jika OAuth belum pernah diuji.
+        return $this->getServiceAccountEmail();
     }
 
     public function isApiConnected(): bool
@@ -315,6 +333,7 @@ class SettingService
                 ? $this->maskSecret($clientId)
                 : null,
             'has_oauth_client_secret' => filled($this->getOAuthClientSecret()),
+            'api_account_email' => $this->getApiAccountEmail(),
             'connection_status' => $this->getApiConnectionStatus(),
             'connection_message' => $this->getApiConnectionMessage(),
             'last_checked_at' => $this->getApiLastCheckedAt(),

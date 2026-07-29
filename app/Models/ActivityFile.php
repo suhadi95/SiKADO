@@ -33,4 +33,13 @@ class ActivityFile extends Model
     {
         return $this->belongsTo(Activity::class);
     }
+
+    public function getDriveFileUrlAttribute(): ?string
+    {
+        if (! filled($this->drive_file_id)) {
+            return null;
+        }
+
+        return 'https://drive.google.com/file/d/'.$this->drive_file_id.'/view';
+    }
 }

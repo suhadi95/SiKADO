@@ -176,9 +176,15 @@
         <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
             <h2 class="text-sm font-bold text-slate-900">Catatan untuk dosen</h2>
             <p class="mt-1 text-xs leading-relaxed text-slate-500">
-                Saat mode OAuth aktif, dosen cukup membagikan folder ke
-                <strong>siapa saja yang memiliki link</strong> dengan akses <strong>Editor</strong>,
-                lalu mengisi ID folder di halaman Pengaturan mereka.
+                Dosen dapat berbagi folder dengan dua cara: (1) link publik sebagai <strong>Editor</strong>,
+                atau (2) link publik sebagai <strong>Penglihat</strong> plus bagikan ke email akun API sebagai <strong>Editor</strong>.
+                @if ($drive['api_account_email'] ?? null)
+                    Email akun API saat ini:
+                    <span class="font-semibold text-slate-700">{{ $drive['api_account_email'] }}</span>
+                    (muncul setelah Uji Koneksi API berhasil).
+                @else
+                    Jalankan <strong>Uji Koneksi API</strong> agar email akun API tersimpan dan tampil di panduan dosen.
+                @endif
             </p>
         </section>
     </div>

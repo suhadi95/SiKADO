@@ -4,7 +4,62 @@
 @section('heading', 'Pengaturan')
 
 @section('content')
-    @if (! auth()->user()->isDriveConnected())
+    @php
+        $driveReady = $setup['drive_ready'] ?? auth()->user()->isDriveConnected();
+        $categoriesReady = $setup['categories_ready'] ?? $categories->isNotEmpty();
+        $setupComplete = $driveReady && $categoriesReady;
+        $apiEmail = $drive['api_account_email'] ?? null;
+    @endphp
+
+    @if (! $setupComplete)
+        <section class="mb-3 rounded-2xl border border-brand-200 bg-white p-3 shadow-sm ring-1 ring-brand-100">
+            <h2 class="text-sm font-bold text-slate-900">Langkah awal</h2>
+            <p class="mt-0.5 text-[11px] text-slate-500">Selesaikan dua tahap ini sebelum menambah kegiatan.</p>
+            <ol class="mt-2.5 space-y-2">
+                <li class="flex items-start gap-2.5">
+                    <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold {{ $driveReady ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' }}">
+                        @if ($driveReady)
+                            ✓
+                        @else
+                            1
+                        @endif
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold {{ $driveReady ? 'text-emerald-800' : 'text-slate-900' }}">
+                            Hubungkan folder Google Drive
+                        </p>
+                        <p class="text-[11px] leading-relaxed text-slate-500">
+                            {{ $driveReady ? 'Selesai. Folder sudah terhubung.' : 'Isi ID folder di bagian bawah, lalu Simpan atau Uji Koneksi.' }}
+                        </p>
+                    </div>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold {{ $categoriesReady ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' }}">
+                        @if ($categoriesReady)
+                            ✓
+                        @else
+                            2
+                        @endif
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold {{ $categoriesReady ? 'text-emerald-800' : 'text-slate-900' }}">
+                            Siapkan kategori kegiatan
+                        </p>
+                        <p class="text-[11px] leading-relaxed text-slate-500">
+                            {{ $categoriesReady ? 'Selesai. Minimal satu kategori tersedia.' : 'Tambah minimal satu kategori di bagian Kategori Kegiatan.' }}
+                        </p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+    @else
+        <div class="mb-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+            <p class="font-semibold">Setup awal selesai</p>
+            <p class="mt-0.5 text-[11px] leading-relaxed">Folder Drive dan kategori sudah siap. Anda dapat menambah kegiatan dari Dashboard.</p>
+        </div>
+    @endif
+
+    @if (! $driveReady)
         <div class="mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
             <p class="font-semibold">Google Drive belum terhubung</p>
             <p class="mt-0.5 leading-relaxed">
@@ -64,20 +119,42 @@
 
             <div class="mb-2.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-2 text-xs leading-relaxed text-sky-950">
                 <p class="font-semibold">Panduan berbagi folder</p>
-                <ol class="mt-1 list-decimal space-y-1 pl-4">
-                    <li>Buat atau buka folder Google Drive yang akan dipakai untuk kegiatan.</li>
-                    <li>
-                        Klik <strong>Bagikan</strong> → pilih
-                        <strong>Siapa saja yang memiliki link</strong> → peran
-                        <strong>Editor</strong> → Salin link.
-                    </li>
-                    <li>
-                        Dari link tersebut, salin ID folder (bagian setelah
-                        <code class="text-[10px]">/folders/</code>), lalu tempel di bawah.
-                    </li>
-                </ol>
-                <p class="mt-1.5 text-[11px] text-sky-800/80">
-                    Contoh: <code class="break-all text-[10px]">https://drive.google.com/drive/folders/<strong>ID_FOLDER_INI</strong></code>
+                <p class="mt-1 text-[11px] text-sky-900/80">Pilih salah satu cara berikut:</p>
+
+                <div class="mt-2 space-y-2">
+                    <div class="rounded-lg bg-white/70 px-2.5 py-2">
+                        <p class="font-semibold text-sky-950">Opsi 1 — Bagikan ke semua sebagai Editor</p>
+                        <ol class="mt-1 list-decimal space-y-0.5 pl-4 text-[11px]">
+                            <li>Klik <strong>Bagikan</strong> pada folder Drive.</li>
+                            <li>Pilih <strong>Siapa saja yang memiliki link</strong>.</li>
+                            <li>Atur peran menjadi <strong>Editor</strong>, lalu salin link.</li>
+                        </ol>
+                    </div>
+
+                    <div class="rounded-lg bg-white/70 px-2.5 py-2">
+                        <p class="font-semibold text-sky-950">Opsi 2 — Penglihat untuk semua + Editor untuk akun API</p>
+                        <ol class="mt-1 list-decimal space-y-0.5 pl-4 text-[11px]">
+                            <li>Bagikan ke <strong>Siapa saja yang memiliki link</strong> sebagai <strong>Penglihat</strong>.</li>
+                            <li>
+                                Tambahkan orang/email akun API sebagai <strong>Editor</strong>:
+                                @if ($apiEmail)
+                                    <span class="mt-0.5 block break-all font-semibold text-sky-950">{{ $apiEmail }}</span>
+                                @else
+                                    <span class="mt-0.5 block text-amber-800">
+                                        Email belum tersedia. Minta email akun API ke administrator.
+                                    </span>
+                                @endif
+                            </li>
+                            <li>Salin link folder setelah dibagikan.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <p class="mt-2 text-[11px] text-sky-800/80">
+                    Dari link, salin ID folder (bagian setelah
+                    <code class="text-[10px]">/folders/</code>), lalu tempel di bawah.
+                    Contoh:
+                    <code class="mt-0.5 block break-all text-[10px]">https://drive.google.com/drive/folders/<strong>ID_FOLDER_INI</strong></code>
                 </p>
             </div>
 

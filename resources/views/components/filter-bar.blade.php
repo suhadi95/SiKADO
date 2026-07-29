@@ -10,6 +10,8 @@
     $hasActiveFilter = filled($filters['name'] ?? null)
         || filled($filters['category_id'] ?? null)
         || filled($filters['status'] ?? null)
+        || filled($filters['date_from'] ?? null)
+        || filled($filters['date_to'] ?? null)
         || filled($filters['month'] ?? null)
         || filled($filters['year'] ?? null)
         || $sort === 'date_asc';
@@ -31,7 +33,7 @@
                 @if ($hasActiveFilter)
                     {{ $sortLabel }} · filter aktif — ketuk untuk ubah
                 @else
-                    {{ $sortLabel }} · cari nama, kategori, status, periode
+                    {{ $sortLabel }} · pilih rentang tanggal untuk rekap
                 @endif
             </p>
         </div>
@@ -66,6 +68,24 @@
 
         <div class="grid grid-cols-2 gap-2">
             <div>
+                <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Tanggal awal</label>
+                <input
+                    type="date"
+                    name="date_from"
+                    value="{{ $filters['date_from'] ?? '' }}"
+                    class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
+                >
+            </div>
+            <div>
+                <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Tanggal akhir</label>
+                <input
+                    type="date"
+                    name="date_to"
+                    value="{{ $filters['date_to'] ?? '' }}"
+                    class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
+                >
+            </div>
+            <div>
                 <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Kategori</label>
                 <select name="category_id" class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500">
                     <option value="">Semua</option>
@@ -83,28 +103,6 @@
                     @foreach ($statuses as $status)
                         <option value="{{ $status->value }}" @selected(($filters['status'] ?? null) === $status->value)>
                             {{ $status->label() }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Bulan</label>
-                <select name="month" class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500">
-                    <option value="">Semua</option>
-                    @foreach (range(1, 12) as $month)
-                        <option value="{{ $month }}" @selected(($filters['month'] ?? null) == $month)>
-                            {{ \Carbon\Carbon::create()->month($month)->translatedFormat('F') }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Tahun</label>
-                <select name="year" class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500">
-                    <option value="">Semua</option>
-                    @foreach (range(now()->year, now()->year - 5) as $year)
-                        <option value="{{ $year }}" @selected(($filters['year'] ?? null) == $year)>
-                            {{ $year }}
                         </option>
                     @endforeach
                 </select>

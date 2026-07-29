@@ -201,10 +201,10 @@ document.addEventListener('DOMContentLoaded', () => {
     consumePageFlash();
 });
 
-window.copyToClipboard = async function (text) {
+window.copyToClipboard = async function (text, successMessage = 'Tautan berhasil disalin.') {
     try {
         await navigator.clipboard.writeText(text);
-        Alpine.store('toast').show('Tautan folder berhasil disalin.');
+        Alpine.store('toast').show(successMessage);
     } catch {
         Alpine.store('toast').show('Gagal menyalin tautan.', 'error');
     }

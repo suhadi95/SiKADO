@@ -20,18 +20,6 @@
         @csrf
 
         <div>
-            <label class="mb-0.5 block text-xs font-semibold text-slate-700">Tanggal Kegiatan</label>
-            <input
-                type="date"
-                name="activity_date"
-                value="{{ old('activity_date', now()->toDateString()) }}"
-                required
-                class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
-            >
-            @error('activity_date') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
-        </div>
-
-        <div>
             <label class="mb-0.5 block text-xs font-semibold text-slate-700">Nama Kegiatan</label>
             <input
                 type="text"
@@ -43,6 +31,18 @@
                 class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
             >
             @error('name') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+        </div>
+
+        <div>
+            <label class="mb-0.5 block text-xs font-semibold text-slate-700">Tanggal Kegiatan</label>
+            <input
+                type="date"
+                name="activity_date"
+                value="{{ old('activity_date', now()->toDateString()) }}"
+                required
+                class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
+            >
+            @error('activity_date') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
         </div>
 
         <div>
@@ -109,7 +109,6 @@
                         <input
                             type="file"
                             name="files[]"
-                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                             class="block w-full text-xs text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-brand-50 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-brand-700"
                         >
                     </div>

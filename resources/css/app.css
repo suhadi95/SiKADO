@@ -32,7 +32,7 @@ body {
 }
 
 .app-shell {
-    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .bottom-nav {
@@ -51,6 +51,76 @@ body {
     z-index: 40;
 }
 
+.fab-add {
+    position: fixed;
+    z-index: 40;
+    bottom: calc(4.1rem + env(safe-area-inset-bottom, 0px));
+    right: 0.875rem;
+    text-decoration: none;
+}
+
+.fab-add__mobile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.fab-add__circle {
+    display: flex;
+    height: 3rem;
+    width: 3rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: var(--color-brand-600);
+    color: #fff;
+    box-shadow:
+        0 10px 15px -3px rgba(37, 99, 235, 0.3),
+        0 4px 6px -4px rgba(37, 99, 235, 0.3);
+}
+
+.fab-add__label {
+    border-radius: 9999px;
+    background-color: #fff;
+    padding: 0.1rem 0.45rem;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-brand-700);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.fab-add__desktop {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 0.75rem;
+    background-color: var(--color-brand-600);
+    padding: 0.7rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #fff;
+    box-shadow:
+        0 10px 15px -3px rgba(37, 99, 235, 0.3),
+        0 4px 6px -4px rgba(37, 99, 235, 0.3);
+}
+
+@media (min-width: 768px) {
+    .fab-add {
+        right: max(0.875rem, calc((100vw - 48rem) / 2 + 0.875rem));
+    }
+
+    .fab-add__mobile {
+        display: none;
+    }
+
+    .fab-add__desktop {
+        display: inline-flex;
+    }
+}
+
 [x-cloak] {
     display: none !important;
 }
@@ -58,6 +128,7 @@ body {
 /* Feedback tap untuk interaksi smartphone */
 button,
 .fab,
+.fab-add,
 .bottom-nav a,
 .tap {
     -webkit-tap-highlight-color: transparent;
@@ -71,6 +142,7 @@ button,
 
 button:active:not(:disabled),
 .fab:active,
+.fab-add:active,
 .bottom-nav a:active,
 .tap:active {
     transform: scale(0.94);

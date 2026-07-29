@@ -11,9 +11,20 @@
         :filters="$filters"
     />
 
+    <x-activity-period-summary
+        :summary="$summary"
+        :period-label="$periodLabel"
+    />
+
     <section class="space-y-2">
         <div class="flex items-center justify-between px-0.5">
-            <h2 class="text-sm font-bold text-slate-900">Semua Kegiatan</h2>
+            <h2 class="text-sm font-bold text-slate-900">
+                @if ($periodLabel)
+                    Kegiatan · {{ $periodLabel }}
+                @else
+                    Semua Kegiatan
+                @endif
+            </h2>
             <span class="text-[11px] font-medium text-slate-500">{{ $activities->total() }} kegiatan</span>
         </div>
 
@@ -21,8 +32,8 @@
             <x-activity-card :activity="$activity" :show-drive-actions="true" />
         @empty
             <x-empty-state
-                title="Belum ada riwayat kegiatan"
-                message="Tambahkan kegiatan pertama untuk mulai mencatat pelaporan BKD dan E-Kin."
+                title="Belum ada kegiatan pada periode ini"
+                message="Ubah filter bulan/tahun, atau tambahkan kegiatan baru untuk periode yang dipilih."
             >
                 <a href="{{ route('activities.create') }}" class="tap mt-3 inline-flex rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white">
                     Tambah Kegiatan
@@ -37,13 +48,5 @@
 @endsection
 
 @section('fab')
-    <a
-        href="{{ route('activities.create') }}"
-        class="fab tap flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30"
-        aria-label="Tambah kegiatan"
-    >
-        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
-        </svg>
-    </a>
+    <x-fab-add-activity />
 @endsection

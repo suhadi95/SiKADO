@@ -36,6 +36,10 @@ class SettingsController extends Controller
                 $user->getDriveSettings()
             ),
             'categories' => Category::query()->forUser($user)->ordered()->get(),
+            'setup' => [
+                'drive_ready' => $user->isDriveConnected(),
+                'categories_ready' => Category::query()->forUser($user)->exists(),
+            ],
         ]);
     }
 

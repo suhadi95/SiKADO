@@ -14,18 +14,6 @@
         @method('PUT')
 
         <div>
-            <label class="mb-0.5 block text-xs font-semibold text-slate-700">Tanggal Kegiatan</label>
-            <input
-                type="date"
-                name="activity_date"
-                value="{{ old('activity_date', $activity->activity_date->toDateString()) }}"
-                required
-                class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
-            >
-            @error('activity_date') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
-        </div>
-
-        <div>
             <label class="mb-0.5 block text-xs font-semibold text-slate-700">Nama Kegiatan</label>
             <input
                 type="text"
@@ -36,6 +24,18 @@
                 class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
             >
             @error('name') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+        </div>
+
+        <div>
+            <label class="mb-0.5 block text-xs font-semibold text-slate-700">Tanggal Kegiatan</label>
+            <input
+                type="date"
+                name="activity_date"
+                value="{{ old('activity_date', $activity->activity_date->toDateString()) }}"
+                required
+                class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
+            >
+            @error('activity_date') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
         </div>
 
         <div>

@@ -69,13 +69,5 @@
 @endsection
 
 @section('fab')
-    <a
-        href="{{ route('activities.create') }}"
-        class="fab tap flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30"
-        aria-label="Tambah kegiatan"
-    >
-        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
-        </svg>
-    </a>
+    <x-fab-add-activity />
 @endsection

@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\File;
 
 class StoreActivityRequest extends FormRequest
 {
@@ -28,10 +27,6 @@ class StoreActivityRequest extends FormRequest
             ],
             'requires_evidence' => ['required', 'boolean'],
             'notes' => ['nullable', 'string', 'max:5000'],
-            'files' => ['nullable', 'array'],
-            'files.*' => [
-                File::default()->max(51200),
-            ],
         ];
     }
 
@@ -45,8 +40,6 @@ class StoreActivityRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'files.*.uploaded' => 'File gagal diunggah. Pastikan ukuran maksimal 50 MB dan batas upload PHP di server mencukupi (upload_max_filesize / post_max_size).',
-            'files.*.max' => 'Setiap file tidak boleh lebih dari 50 MB.',
             'category_id.exists' => 'Kategori tidak valid.',
         ];
     }

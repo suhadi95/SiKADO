@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ActivityFileType;
 use App\Models\Activity;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -12,11 +11,10 @@ use Throwable;
 class ActivityService
 {
     public function __construct(
-        protected GoogleDriveService $drive,
-        protected FileNamingService $naming
+        protected GoogleDriveService $drive
     ) {}
 
-    public function create(array $data, array $basicFiles = [], ?User $user = null): Activity
+    public function create(array $data, ?User $user = null): Activity
     {
         $user ??= auth()->user();
 
@@ -24,7 +22,7 @@ class ActivityService
             throw new RuntimeException('Pengguna tidak terautentikasi.');
         }
 
-        return DB::transaction(function () use ($data, $basicFiles, $user) {
+        return DB::transaction(function () use ($data, $user) {
             $activity = Activity::query()->create([
                 'user_id' => $user->id,
                 'category_id' => $data['category_id'],
@@ -36,14 +34,6 @@ class ActivityService
             ]);
 
             $syncError = $this->syncDriveFolder($activity, $user);
-
-            if ($basicFiles !== [] && $activity->drive_folder_id && ! $activity->drive_sync_failed) {
-                app(ActivityFileService::class)->upload(
-                    $activity,
-                    ActivityFileType::Basic,
-                    $basicFiles
-                );
-            }
 
             $activity = $activity->fresh(['category', 'files']);
 
@@ -81,11 +71,15 @@ class ActivityService
                         'drive_folder_url' => $folder['url'],
                         'drive_sync_failed' => false,
                     ]);
+
+                    if (blank($activity->drive_dasar_folder_id) || blank($activity->drive_bukti_folder_id)) {
+                        $syncError = $this->syncDriveFolder($activity, $user instanceof User ? $user : null);
+                    }
                 } catch (Throwable $e) {
                     $syncError = $this->drive->friendlyError($e);
                     $activity->update(['drive_sync_failed' => true]);
                 }
-            } elseif (! $activity->drive_folder_id || $activity->drive_sync_failed) {
+            } elseif ($activity->hasDriveFolderIssue()) {
                 $syncError = $this->syncDriveFolder($activity, $user instanceof User ? $user : null);
             }
 
@@ -105,14 +99,6 @@ class ActivityService
             $activity->load('files');
 
             foreach ($activity->files as $file) {
-                if ($file->drive_file_id) {
-                    try {
-                        $this->drive->deleteFile($file->drive_file_id);
-                    } catch (Throwable) {
-                        // Best-effort Drive cleanup.
-                    }
-                }
-
                 $file->delete();
             }
 
@@ -129,6 +115,8 @@ class ActivityService
     }
 
     /**
+     * Buat folder kegiatan beserta subfolder Dasar dan Bukti.
+     *
      * @return string|null Pesan error jika gagal, null jika sukses.
      */
     public function syncDriveFolder(Activity $activity, ?User $user = null): ?string
@@ -141,10 +129,11 @@ class ActivityService
             }
 
             if ($activity->drive_folder_id) {
-                $folder = $this->drive->renameFolder(
-                    $activity->drive_folder_id,
-                    $activity->drive_folder_name
-                );
+                $folder = [
+                    'id' => $activity->drive_folder_id,
+                    'url' => $activity->drive_folder_url
+                        ?: 'https://drive.google.com/drive/folders/'.$activity->drive_folder_id,
+                ];
             } else {
                 $folder = $this->drive->createFolder(
                     $activity->drive_folder_name,
@@ -153,9 +142,29 @@ class ActivityService
                 );
             }
 
+            $dasar = $activity->drive_dasar_folder_id
+                ? [
+                    'id' => $activity->drive_dasar_folder_id,
+                    'url' => $activity->drive_dasar_folder_url
+                        ?: 'https://drive.google.com/drive/folders/'.$activity->drive_dasar_folder_id,
+                ]
+                : $this->drive->createFolder('Dasar', $folder['id'], $user);
+
+            $bukti = $activity->drive_bukti_folder_id
+                ? [
+                    'id' => $activity->drive_bukti_folder_id,
+                    'url' => $activity->drive_bukti_folder_url
+                        ?: 'https://drive.google.com/drive/folders/'.$activity->drive_bukti_folder_id,
+                ]
+                : $this->drive->createFolder('Bukti', $folder['id'], $user);
+
             $activity->update([
                 'drive_folder_id' => $folder['id'],
                 'drive_folder_url' => $folder['url'],
+                'drive_dasar_folder_id' => $dasar['id'],
+                'drive_dasar_folder_url' => $dasar['url'],
+                'drive_bukti_folder_id' => $bukti['id'],
+                'drive_bukti_folder_url' => $bukti['url'],
                 'drive_sync_failed' => false,
             ]);
 

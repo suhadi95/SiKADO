@@ -68,14 +68,14 @@ Route::middleware(['auth', 'active'])->group(function () {
 
             Route::get('/kegiatan/tambah', [ActivityController::class, 'create'])->name('activities.create');
             Route::post('/kegiatan', [ActivityController::class, 'store'])->name('activities.store');
+            Route::post('/kegiatan/sync-all', [ActivityFileController::class, 'syncAll'])
+                ->name('activities.sync-all');
             Route::get('/kegiatan/{activity}/edit', [ActivityController::class, 'edit'])->name('activities.edit');
             Route::put('/kegiatan/{activity}', [ActivityController::class, 'update'])->name('activities.update');
             Route::delete('/kegiatan/{activity}', [ActivityController::class, 'destroy'])->name('activities.destroy');
 
-            Route::post('/kegiatan/{activity}/upload/dasar', [ActivityFileController::class, 'uploadBasic'])
-                ->name('activities.upload.basic');
-            Route::post('/kegiatan/{activity}/upload/bukti', [ActivityFileController::class, 'uploadEvidence'])
-                ->name('activities.upload.evidence');
+            Route::post('/kegiatan/{activity}/sync', [ActivityFileController::class, 'sync'])
+                ->name('activities.sync');
         });
     });
 });

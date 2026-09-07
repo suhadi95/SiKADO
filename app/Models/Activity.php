@@ -24,6 +24,10 @@ class Activity extends Model
         'notes',
         'drive_folder_id',
         'drive_folder_url',
+        'drive_dasar_folder_id',
+        'drive_dasar_folder_url',
+        'drive_bukti_folder_id',
+        'drive_bukti_folder_url',
         'drive_sync_failed',
     ];
 
@@ -67,6 +71,8 @@ class Activity extends Model
         return $query->where(function (Builder $q) {
             $q->where('drive_sync_failed', true)
                 ->orWhereNull('drive_folder_id')
+                ->orWhereNull('drive_dasar_folder_id')
+                ->orWhereNull('drive_bukti_folder_id')
                 ->orWhere(function (Builder $inner) {
                     $inner->where('requires_evidence', true)
                         ->whereDoesntHave('files', function (Builder $files) {
@@ -136,7 +142,7 @@ class Activity extends Model
 
     public function getStatusAttribute(): ActivityStatus
     {
-        if ($this->drive_sync_failed || blank($this->drive_folder_id)) {
+        if ($this->hasDriveFolderIssue()) {
             return ActivityStatus::DriveFolderIssue;
         }
 
@@ -172,6 +178,14 @@ class Activity extends Model
     public function isPendingEvidence(): bool
     {
         return $this->requires_evidence && $this->evidence_count === 0;
+    }
+
+    public function hasDriveFolderIssue(): bool
+    {
+        return $this->drive_sync_failed
+            || blank($this->drive_folder_id)
+            || blank($this->drive_dasar_folder_id)
+            || blank($this->drive_bukti_folder_id);
     }
 
     public function scopeNeedsEvidence(Builder $query): Builder
@@ -224,27 +238,38 @@ class Activity extends Model
     {
         match ($status) {
             ActivityStatus::DriveFolderIssue->value => $query->where(function (Builder $q) {
-                $q->where('drive_sync_failed', true)->orWhereNull('drive_folder_id');
+                $q->where('drive_sync_failed', true)
+                    ->orWhereNull('drive_folder_id')
+                    ->orWhereNull('drive_dasar_folder_id')
+                    ->orWhereNull('drive_bukti_folder_id');
             }),
             ActivityStatus::NoEvidenceRequired->value => $query
                 ->where('requires_evidence', false)
                 ->where('drive_sync_failed', false)
-                ->whereNotNull('drive_folder_id'),
+                ->whereNotNull('drive_folder_id')
+                ->whereNotNull('drive_dasar_folder_id')
+                ->whereNotNull('drive_bukti_folder_id'),
             ActivityStatus::Complete->value => $query
                 ->where('requires_evidence', true)
                 ->where('drive_sync_failed', false)
                 ->whereNotNull('drive_folder_id')
+                ->whereNotNull('drive_dasar_folder_id')
+                ->whereNotNull('drive_bukti_folder_id')
                 ->whereHas('files', fn (Builder $q) => $q->where('type', ActivityFileType::Evidence->value)),
             ActivityStatus::MissingBasic->value => $query
                 ->where('requires_evidence', true)
                 ->where('drive_sync_failed', false)
                 ->whereNotNull('drive_folder_id')
+                ->whereNotNull('drive_dasar_folder_id')
+                ->whereNotNull('drive_bukti_folder_id')
                 ->whereDoesntHave('files', fn (Builder $q) => $q->where('type', ActivityFileType::Evidence->value))
                 ->whereDoesntHave('files', fn (Builder $q) => $q->where('type', ActivityFileType::Basic->value)),
             ActivityStatus::NeedsEvidence->value => $query
                 ->where('requires_evidence', true)
                 ->where('drive_sync_failed', false)
                 ->whereNotNull('drive_folder_id')
+                ->whereNotNull('drive_dasar_folder_id')
+                ->whereNotNull('drive_bukti_folder_id')
                 ->whereDoesntHave('files', fn (Builder $q) => $q->where('type', ActivityFileType::Evidence->value))
                 ->whereHas('files', fn (Builder $q) => $q->where('type', ActivityFileType::Basic->value)),
             default => null,

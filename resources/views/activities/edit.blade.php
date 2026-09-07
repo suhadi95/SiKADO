@@ -81,13 +81,29 @@
             @error('notes') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
         </div>
 
-        @if ($activity->drive_folder_url)
-            <div class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm">
+        @if ($activity->drive_folder_url || $activity->drive_dasar_folder_url || $activity->drive_bukti_folder_url)
+            <div class="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm">
                 <p class="text-xs font-semibold text-slate-800">Folder Google Drive</p>
-                <p class="mt-0.5 truncate text-xs text-slate-600">{{ $activity->drive_folder_name }}</p>
-                <a href="{{ $activity->drive_folder_url }}" target="_blank" rel="noopener" class="mt-1 inline-flex text-xs font-semibold text-brand-700">
-                    Buka folder
-                </a>
+                @if ($activity->drive_folder_url)
+                    <div>
+                        <p class="truncate text-xs text-slate-600">{{ $activity->drive_folder_name }}</p>
+                        <a href="{{ $activity->drive_folder_url }}" target="_blank" rel="noopener" class="mt-0.5 inline-flex text-xs font-semibold text-brand-700">
+                            Buka folder kegiatan
+                        </a>
+                    </div>
+                @endif
+                <div class="flex flex-wrap gap-3">
+                    @if ($activity->drive_dasar_folder_url)
+                        <a href="{{ $activity->drive_dasar_folder_url }}" target="_blank" rel="noopener" class="inline-flex text-xs font-semibold text-brand-700">
+                            Buka Drive Dasar
+                        </a>
+                    @endif
+                    @if ($activity->drive_bukti_folder_url)
+                        <a href="{{ $activity->drive_bukti_folder_url }}" target="_blank" rel="noopener" class="inline-flex text-xs font-semibold text-brand-700">
+                            Buka Drive Bukti
+                        </a>
+                    @endif
+                </div>
             </div>
         @endif
 

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ActivityFileType;
-use App\Http\Requests\UploadActivityFileRequest;
 use App\Models\Activity;
+use App\Models\User;
 use App\Services\ActivityFileService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Throwable;
 
 class ActivityFileController extends Controller
@@ -15,39 +15,55 @@ class ActivityFileController extends Controller
         protected ActivityFileService $files
     ) {}
 
-    public function uploadBasic(UploadActivityFileRequest $request, Activity $activity): RedirectResponse
+    public function sync(Request $request, Activity $activity): RedirectResponse
     {
-        return $this->upload($request, $activity, ActivityFileType::Basic);
-    }
-
-    public function uploadEvidence(UploadActivityFileRequest $request, Activity $activity): RedirectResponse
-    {
-        return $this->upload($request, $activity, ActivityFileType::Evidence);
-    }
-
-    protected function upload(
-        UploadActivityFileRequest $request,
-        Activity $activity,
-        ActivityFileType $type
-    ): RedirectResponse {
         if ($activity->user_id !== $request->user()->id) {
             abort(403);
         }
 
         try {
-            $uploaded = $this->files->upload(
-                $activity,
-                $type,
-                $request->file('files', [])
-            );
-
-            $count = count($uploaded);
-            $label = $type->label();
+            $counts = $this->files->syncFiles($activity);
+            $total = $counts['basic'] + $counts['evidence'];
 
             return back()->with(
                 'success',
-                "{$count} file {$label} berhasil diunggah ke Google Drive."
+                "Daftar berkas disinkronkan ({$total} file: {$counts['basic']} dasar, {$counts['evidence']} bukti)."
             );
+        } catch (Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function syncAll(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User || ! $user->isDosen()) {
+            abort(403);
+        }
+
+        try {
+            $result = $this->files->syncAllForUser($user);
+
+            if ($result['synced'] === 0 && $result['failed'] === 0) {
+                return back()->with('error', 'Tidak ada kegiatan dengan folder Drive untuk disinkronkan.');
+            }
+
+            $message = "Sinkronisasi selesai: {$result['synced']} kegiatan berhasil"
+                ." ({$result['basic']} dasar, {$result['evidence']} bukti).";
+
+            if ($result['failed'] > 0) {
+                $detail = $result['errors'] !== []
+                    ? ' '.implode(' ', $result['errors'])
+                    : '';
+
+                return back()->with(
+                    'error',
+                    $message." {$result['failed']} kegiatan gagal.{$detail}"
+                );
+            }
+
+            return back()->with('success', $message);
         } catch (Throwable $e) {
             return back()->with('error', $e->getMessage());
         }

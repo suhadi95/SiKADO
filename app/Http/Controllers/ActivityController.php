@@ -33,7 +33,6 @@ class ActivityController extends Controller
         try {
             $activity = $this->activities->create(
                 $request->validated(),
-                $request->file('files', []) ?: [],
                 $request->user()
             );
 

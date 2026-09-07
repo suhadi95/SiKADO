@@ -266,6 +266,50 @@ class GoogleDriveService
         ];
     }
 
+    /**
+     * List non-folder files inside a Drive folder.
+     *
+     * @return array<int, array{id: string, name: string, mime_type: ?string, size: int, url: ?string}>
+     */
+    public function listFilesInFolder(string $folderId): array
+    {
+        $files = [];
+        $pageToken = null;
+
+        try {
+            do {
+                $response = $this->getDrive()->files->listFiles([
+                    'q' => sprintf(
+                        "'%s' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false",
+                        $folderId
+                    ),
+                    'spaces' => 'drive',
+                    'fields' => 'nextPageToken, files(id, name, mimeType, size, webViewLink)',
+                    'pageSize' => 100,
+                    'pageToken' => $pageToken,
+                    'supportsAllDrives' => true,
+                    'includeItemsFromAllDrives' => true,
+                ]);
+
+                foreach ($response->getFiles() ?? [] as $file) {
+                    $files[] = [
+                        'id' => $file->getId(),
+                        'name' => $file->getName(),
+                        'mime_type' => $file->getMimeType(),
+                        'size' => (int) ($file->getSize() ?: 0),
+                        'url' => $file->getWebViewLink(),
+                    ];
+                }
+
+                $pageToken = $response->getNextPageToken();
+            } while ($pageToken);
+        } catch (Throwable $e) {
+            throw new RuntimeException($this->friendlyError($e), 0, $e);
+        }
+
+        return $files;
+    }
+
     public function uploadFile(string $folderId, UploadedFile $file, string $storedName): array
     {
         $storedName = $this->sanitizeDriveName($storedName);

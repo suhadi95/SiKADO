@@ -44,6 +44,12 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('settings.google-drive.credentials');
         Route::post('/pengaturan/google-drive/uji', [AdminSettingsController::class, 'testGoogleDrive'])
             ->name('settings.google-drive.test');
+        Route::put('/pengaturan/github', [AdminSettingsController::class, 'updateGitHubConfig'])
+            ->name('settings.github.update');
+        Route::post('/pengaturan/pembaruan/cek', [AdminSettingsController::class, 'checkUpdates'])
+            ->name('settings.updates.check');
+        Route::post('/pengaturan/pembaruan/deploy', [AdminSettingsController::class, 'deployUpdate'])
+            ->name('settings.updates.deploy');
     });
 
     Route::middleware('role:dosen')->group(function () {

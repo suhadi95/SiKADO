@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateGitHubSettingsRequest;
 use App\Http\Requests\Admin\UpdateGoogleApiCredentialsRequest;
+use App\Services\AppUpdateService;
 use App\Services\GoogleDriveService;
 use App\Services\SettingService;
 use Illuminate\Http\RedirectResponse;
@@ -15,13 +17,15 @@ class SettingsController extends Controller
 {
     public function __construct(
         protected SettingService $settings,
-        protected GoogleDriveService $drive
+        protected GoogleDriveService $drive,
+        protected AppUpdateService $updates
     ) {}
 
     public function index(): View
     {
         return view('admin.settings.index', [
             'drive' => $this->settings->getApiSettings(),
+            'update' => $this->updates->getSettings(),
         ]);
     }
 
@@ -64,5 +68,49 @@ class SettingsController extends Controller
         }
 
         return back()->with('error', $result['message']);
+    }
+
+    public function updateGitHubConfig(UpdateGitHubSettingsRequest $request): RedirectResponse
+    {
+        $this->updates->updateConfig($request->validated());
+
+        return back()->with('success', 'Pengaturan repository GitHub berhasil disimpan.');
+    }
+
+    public function checkUpdates(): RedirectResponse
+    {
+        try {
+            $result = $this->updates->checkForUpdates();
+
+            if ($result['has_update']) {
+                return back()->with(
+                    'success',
+                    "Pembaruan tersedia: {$result['short_sha']} ({$result['message']})."
+                );
+            }
+
+            return back()->with(
+                'success',
+                "Aplikasi sudah versi terbaru ({$result['short_sha']})."
+            );
+        } catch (Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function deployUpdate(): RedirectResponse
+    {
+        try {
+            $result = $this->updates->deploy();
+
+            $message = "Berhasil update & deploy versi {$result['short_sha']} ({$result['message']}).";
+            if ($result['composer_changed']) {
+                $message .= ' Catatan: composer.lock berubah, jalankan composer install jika diperlukan.';
+            }
+
+            return back()->with('success', $message);
+        } catch (Throwable $e) {
+            return back()->with('error', 'Gagal update & deploy: '.$e->getMessage());
+        }
     }
 }

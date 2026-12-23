@@ -359,6 +359,63 @@ class GoogleDriveService
         }
     }
 
+    public function downloadFileContent(string $fileId, ?string $mimeType = null): string
+    {
+        try {
+            if ($mimeType && str_starts_with($mimeType, 'application/vnd.google-apps.')) {
+                $response = $this->getDrive()->files->export($fileId, 'application/pdf', [
+                    'alt' => 'media',
+                ]);
+            } else {
+                $response = $this->getDrive()->files->get($fileId, [
+                    'alt' => 'media',
+                    'supportsAllDrives' => true,
+                ]);
+            }
+
+            if ($response instanceof \Psr\Http\Message\ResponseInterface) {
+                return (string) $response->getBody();
+            }
+
+            return (string) $response;
+        } catch (Throwable $e) {
+            throw new RuntimeException($this->friendlyError($e), 0, $e);
+        }
+    }
+
+    /**
+     * @return array{id: string, name: string, mime_type: ?string, size: int, url: ?string}
+     */
+    public function uploadPdfContent(string $folderId, string $fileName, string $pdfContent): array
+    {
+        $fileName = $this->sanitizeDriveName($fileName);
+
+        $metadata = new DriveFile([
+            'name' => $fileName,
+            'parents' => [$folderId],
+        ]);
+
+        try {
+            $uploaded = $this->getDrive()->files->create($metadata, [
+                'data' => $pdfContent,
+                'mimeType' => 'application/pdf',
+                'uploadType' => 'multipart',
+                'fields' => 'id,name,mimeType,size,webViewLink',
+                'supportsAllDrives' => true,
+            ]);
+        } catch (Throwable $e) {
+            throw new RuntimeException($this->friendlyError($e), 0, $e);
+        }
+
+        return [
+            'id' => $uploaded->getId(),
+            'name' => $uploaded->getName(),
+            'mime_type' => $uploaded->getMimeType(),
+            'size' => (int) ($uploaded->getSize() ?: strlen($pdfContent)),
+            'url' => $uploaded->getWebViewLink() ?: 'https://drive.google.com/file/d/'.$uploaded->getId().'/view',
+        ];
+    }
+
     public function deleteFolder(string $folderId): void
     {
         $this->deleteFile($folderId);

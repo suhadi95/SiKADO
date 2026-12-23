@@ -37,6 +37,9 @@ class ActivityFileService
         try {
             $basicListed = $this->drive->listFilesInFolder($activity->drive_dasar_folder_id);
             $evidenceListed = $this->drive->listFilesInFolder($activity->drive_bukti_folder_id);
+            $rootFiles = $activity->drive_folder_id
+                ? $this->drive->listFilesInFolder($activity->drive_folder_id)
+                : [];
         } catch (Throwable $e) {
             if ($e instanceof RuntimeException) {
                 throw $e;
@@ -49,15 +52,60 @@ class ActivityFileService
             );
         }
 
-        return DB::transaction(function () use ($activity, $basicListed, $evidenceListed) {
+        return DB::transaction(function () use ($activity, $basicListed, $evidenceListed, $rootFiles) {
             $basicCount = $this->replaceCache($activity, ActivityFileType::Basic, $basicListed);
             $evidenceCount = $this->replaceCache($activity, ActivityFileType::Evidence, $evidenceListed);
+            $this->syncMergedPdfStatus($activity, $rootFiles);
 
             return [
                 'basic' => $basicCount,
                 'evidence' => $evidenceCount,
             ];
         });
+    }
+
+    /**
+     * @param  array<int, array{id: string, name: string, mime_type: ?string, size: int, url: ?string}>  $rootFiles
+     */
+    protected function syncMergedPdfStatus(Activity $activity, array $rootFiles): void
+    {
+        $pdfFiles = collect($rootFiles)->filter(
+            fn (array $f) => ($f['mime_type'] ?? null) === 'application/pdf'
+                || str_ends_with(strtolower($f['name']), '.pdf')
+        );
+
+        if ($activity->merged_pdf_file_id) {
+            $existing = $pdfFiles->firstWhere('id', $activity->merged_pdf_file_id);
+
+            if (! $existing) {
+                $activity->update([
+                    'merged_pdf_file_id' => null,
+                    'merged_pdf_file_url' => null,
+                    'merged_pdf_file_name' => null,
+                    'merged_pdf_generated_at' => null,
+                ]);
+            } elseif ($existing['url'] && $existing['url'] !== $activity->merged_pdf_file_url) {
+                $activity->update([
+                    'merged_pdf_file_url' => $existing['url'],
+                    'merged_pdf_file_name' => $existing['name'],
+                ]);
+            }
+
+            return;
+        }
+
+        $detected = $pdfFiles->first(
+            fn (array $f) => str_starts_with($f['name'], 'Laporan_')
+        );
+
+        if ($detected) {
+            $activity->update([
+                'merged_pdf_file_id' => $detected['id'],
+                'merged_pdf_file_url' => $detected['url'] ?: 'https://drive.google.com/file/d/'.$detected['id'].'/view',
+                'merged_pdf_file_name' => $detected['name'],
+                'merged_pdf_generated_at' => $activity->merged_pdf_generated_at ?? now(),
+            ]);
+        }
     }
 
     /**

@@ -51,6 +51,52 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    Alpine.data('pdfMergeModal', () => ({
+        open: false,
+        action: '',
+        activityName: '',
+        files: [],
+        openWith(detail) {
+            this.action = detail.action || '';
+            this.activityName = detail.activityName || '';
+            this.files = (detail.files || []).map((file) => ({
+                ...file,
+                selected: file.selected !== false,
+            }));
+            this.open = true;
+        },
+        close() {
+            this.open = false;
+        },
+        moveUp(index) {
+            if (index <= 0) return;
+            const list = [...this.files];
+            [list[index - 1], list[index]] = [list[index], list[index - 1]];
+            this.files = list;
+        },
+        moveDown(index) {
+            if (index >= this.files.length - 1) return;
+            const list = [...this.files];
+            [list[index], list[index + 1]] = [list[index + 1], list[index]];
+            this.files = list;
+        },
+        selectAll(value) {
+            this.files = this.files.map((file) => ({ ...file, selected: value }));
+        },
+        get selectedFiles() {
+            return this.files.filter((file) => file.selected);
+        },
+        submitForm() {
+            if (this.selectedFiles.length === 0) {
+                Alpine.store('toast').show('Pilih minimal satu berkas untuk digabungkan.', 'error');
+                return;
+            }
+            this.open = false;
+            Alpine.store('loading').show('Menggabungkan & mengunggah PDF ke Drive...');
+            this.$refs.mergeForm.submit();
+        },
+    }));
+
     Alpine.data('pwaInstall', () => ({
         deferredPrompt: null,
         canInstall: false,

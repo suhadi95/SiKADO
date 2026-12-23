@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GenerateMergedPdfRequest;
 use App\Models\Activity;
 use App\Models\User;
 use App\Services\ActivityFileService;
+use App\Services\PdfMergeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -12,7 +14,8 @@ use Throwable;
 class ActivityFileController extends Controller
 {
     public function __construct(
-        protected ActivityFileService $files
+        protected ActivityFileService $files,
+        protected PdfMergeService $pdfMerger
     ) {}
 
     public function sync(Request $request, Activity $activity): RedirectResponse
@@ -66,6 +69,27 @@ class ActivityFileController extends Controller
             return back()->with('success', $message);
         } catch (Throwable $e) {
             return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function generatePdf(GenerateMergedPdfRequest $request, Activity $activity): RedirectResponse
+    {
+        if ($activity->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        try {
+            $result = $this->pdfMerger->generateAndUpload(
+                $activity,
+                $request->validated('file_ids')
+            );
+
+            return back()->with(
+                'success',
+                "PDF gabungan berhasil dibuat ({$result['pages']} halaman) dan disimpan ke folder kegiatan: {$result['name']}."
+            );
+        } catch (Throwable $e) {
+            return back()->with('error', 'Gagal membuat PDF gabungan: '.$e->getMessage());
         }
     }
 }

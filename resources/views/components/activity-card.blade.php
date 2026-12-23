@@ -30,27 +30,77 @@
             </div>
 
             @if ($showDriveActions)
-                <button
-                    type="button"
-                    class="mt-1.5 inline-flex items-center gap-0.5 rounded-md bg-slate-50 px-1.5 py-1 text-[10px] font-semibold text-slate-600 active:bg-slate-100"
-                    x-on:click="filesOpen = ! filesOpen"
-                    :aria-expanded="filesOpen.toString()"
-                    title="Daftar berkas"
-                >
-                    <span>Berkas</span>
-                    <span class="tabular-nums">({{ $activity->files->count() }})</span>
-                    <svg
-                        class="h-3 w-3 text-slate-500 transition-transform"
-                        :class="filesOpen && 'rotate-180'"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        stroke-width="2.5"
-                        aria-hidden="true"
+                @php
+                    $hasMergedPdf = $activity->hasMergedPdf();
+                    $canGeneratePdf = ! $hasMergedPdf && $activity->files->isNotEmpty() && ! $activity->hasDriveFolderIssue();
+                    $mergeFilesPayload = $activity->files
+                        ->sortBy(fn ($f) => ($f->type->value === 'dasar' ? 0 : 1).'_'.str_pad((string) $f->id, 10, '0', STR_PAD_LEFT))
+                        ->values()
+                        ->map(fn ($f) => [
+                            'id' => $f->id,
+                            'name' => $f->stored_name,
+                            'typeLabel' => $f->type->label(),
+                            'typeValue' => $f->type->value,
+                            'selected' => true,
+                        ]);
+                @endphp
+                <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                    <button
+                        type="button"
+                        class="inline-flex items-center gap-0.5 rounded-md bg-slate-50 px-1.5 py-1 text-[10px] font-semibold text-slate-600 active:bg-slate-100"
+                        x-on:click="filesOpen = ! filesOpen"
+                        :aria-expanded="filesOpen.toString()"
+                        title="Daftar berkas"
                     >
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                    </svg>
-                </button>
+                        <span>Berkas</span>
+                        <span class="tabular-nums">({{ $activity->files->count() }})</span>
+                        <svg
+                            class="h-3 w-3 text-slate-500 transition-transform"
+                            :class="filesOpen && 'rotate-180'"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            stroke-width="2.5"
+                            aria-hidden="true"
+                        >
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+
+                    <button
+                        type="button"
+                        @if (! $canGeneratePdf) disabled @endif
+                        title="{{ $hasMergedPdf ? 'PDF gabungan sudah ada di folder kegiatan' : ($activity->files->isEmpty() ? 'Sinkronkan berkas terlebih dahulu' : 'Gabungkan berkas Dasar & Bukti menjadi 1 PDF') }}"
+                        class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold transition {{ $canGeneratePdf ? 'bg-indigo-50 text-indigo-700 active:bg-indigo-100' : 'cursor-not-allowed bg-slate-100 text-slate-400' }}"
+                        @if ($canGeneratePdf)
+                            x-on:click="$dispatch('open-pdf-merge', {
+                                action: @js(route('activities.generate-pdf', $activity)),
+                                activityName: @js($activity->name),
+                                files: @js($mergeFilesPayload)
+                            })"
+                        @endif
+                    >
+                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span>{{ $hasMergedPdf ? 'PDF Tersedia' : 'Generate PDF' }}</span>
+                    </button>
+
+                    @if ($hasMergedPdf && $activity->merged_pdf_file_url)
+                        <a
+                            href="{{ $activity->merged_pdf_file_url }}"
+                            target="_blank"
+                            rel="noopener"
+                            class="inline-flex items-center gap-0.5 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 active:bg-emerald-100"
+                            title="Buka file PDF gabungan di Google Drive"
+                        >
+                            <span>Lihat PDF</span>
+                            <svg class="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                            </svg>
+                        </a>
+                    @endif
+                </div>
             @endif
         </div>
 

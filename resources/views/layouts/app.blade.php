@@ -73,5 +73,6 @@
     @include('components.toast')
     @include('components.loading')
     @include('components.confirm-dialog')
+    @include('components.pdf-merge-modal')
 </body>
 </html>

@@ -29,6 +29,10 @@ class Activity extends Model
         'drive_bukti_folder_id',
         'drive_bukti_folder_url',
         'drive_sync_failed',
+        'merged_pdf_file_id',
+        'merged_pdf_file_url',
+        'merged_pdf_file_name',
+        'merged_pdf_generated_at',
     ];
 
     protected $appends = [
@@ -46,7 +50,13 @@ class Activity extends Model
             'activity_date' => 'date',
             'requires_evidence' => 'boolean',
             'drive_sync_failed' => 'boolean',
+            'merged_pdf_generated_at' => 'datetime',
         ];
+    }
+
+    public function hasMergedPdf(): bool
+    {
+        return filled($this->merged_pdf_file_id);
     }
 
     public function user(): BelongsTo

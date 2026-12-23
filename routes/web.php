@@ -82,6 +82,8 @@ Route::middleware(['auth', 'active'])->group(function () {
 
             Route::post('/kegiatan/{activity}/sync', [ActivityFileController::class, 'sync'])
                 ->name('activities.sync');
+            Route::post('/kegiatan/{activity}/generate-pdf', [ActivityFileController::class, 'generatePdf'])
+                ->name('activities.generate-pdf');
         });
     });
 });

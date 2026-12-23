@@ -23,6 +23,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'is_admin',
         'is_active',
         'drive_root_folder_id',
         'drive_connection_status',
@@ -47,6 +48,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'is_admin' => 'boolean',
             'is_active' => 'boolean',
             'drive_last_checked_at' => 'datetime',
         ];
@@ -64,7 +66,7 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === UserRole::Admin;
+        return $this->role === UserRole::Admin || (bool) $this->is_admin;
     }
 
     public function isDosen(): bool

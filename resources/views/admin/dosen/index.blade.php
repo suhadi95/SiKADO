@@ -26,9 +26,16 @@
                         <p class="mt-0.5 truncate text-xs text-slate-500">{{ $item->email }}</p>
                         <p class="mt-1 text-[11px] text-slate-400">{{ $item->activities_count }} kegiatan</p>
                     </div>
-                    <span class="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold {{ $item->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
-                        {{ $item->is_active ? 'Aktif' : 'Nonaktif' }}
-                    </span>
+                    <div class="flex shrink-0 items-center gap-1">
+                        @if ($item->is_admin)
+                            <span class="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">
+                                Admin
+                            </span>
+                        @endif
+                        <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ $item->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                            {{ $item->is_active ? 'Aktif' : 'Nonaktif' }}
+                        </span>
+                    </div>
                 </div>
                 <div class="mt-2 flex flex-wrap gap-1.5">
                     <a

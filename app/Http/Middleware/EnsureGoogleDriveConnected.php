@@ -19,7 +19,7 @@ class EnsureGoogleDriveConnected
     {
         $user = $request->user();
 
-        if (! $user || $user->isAdmin()) {
+        if (! $user || ! $user->isDosen()) {
             return $next($request);
         }
 

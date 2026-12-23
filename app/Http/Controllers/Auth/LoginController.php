@@ -45,7 +45,7 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        if ($user->isAdmin()) {
+        if ($user->isAdmin() && ! $user->isDosen()) {
             return redirect()->intended(route('admin.incomplete.index'));
         }
 

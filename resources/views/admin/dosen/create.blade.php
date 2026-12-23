@@ -57,6 +57,18 @@
             >
         </div>
 
+        <label class="flex items-center gap-2 text-xs text-slate-700">
+            <input type="hidden" name="is_admin" value="0">
+            <input
+                type="checkbox"
+                name="is_admin"
+                value="1"
+                @checked(old('is_admin'))
+                class="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+            >
+            Juga sebagai Admin (dapat mengakses Pantauan, Kelola Dosen, &amp; Pengaturan API)
+        </label>
+
         <div class="flex gap-2 pt-1">
             <a href="{{ route('admin.dosen.index') }}" class="flex-1 rounded-lg border border-slate-200 px-3 py-2.5 text-center text-sm font-semibold text-slate-700">
                 Batal

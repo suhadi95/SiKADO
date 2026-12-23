@@ -53,6 +53,7 @@ class DosenController extends Controller
             'email' => $request->validated('email'),
             'password' => $request->validated('password'),
             'role' => UserRole::Dosen,
+            'is_admin' => $request->boolean('is_admin'),
             'is_active' => true,
         ]);
 
@@ -80,6 +81,7 @@ class DosenController extends Controller
             'name' => $request->validated('name'),
             'email' => $request->validated('email'),
             'is_active' => $request->boolean('is_active'),
+            'is_admin' => $request->boolean('is_admin'),
         ];
 
         if (filled($request->validated('password'))) {
@@ -109,6 +111,10 @@ class DosenController extends Controller
     public function destroy(User $dosen): RedirectResponse
     {
         $this->ensureDosen($dosen);
+
+        if ($dosen->id === auth()->id()) {
+            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
 
         $dosen->delete();
 

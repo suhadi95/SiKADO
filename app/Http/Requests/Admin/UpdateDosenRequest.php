@@ -27,6 +27,7 @@ class UpdateDosenRequest extends FormRequest
             ],
             'password' => ['nullable', 'string', 'confirmed', Password::defaults()],
             'is_active' => ['sometimes', 'boolean'],
+            'is_admin' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -35,6 +36,12 @@ class UpdateDosenRequest extends FormRequest
         if ($this->has('is_active')) {
             $this->merge([
                 'is_active' => $this->boolean('is_active'),
+            ]);
+        }
+
+        if ($this->has('is_admin')) {
+            $this->merge([
+                'is_admin' => $this->boolean('is_admin'),
             ]);
         }
     }

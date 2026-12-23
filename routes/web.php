@@ -21,7 +21,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::put('/password', [\App\Http\Controllers\PasswordController::class, 'update'])->name('password.update');
 
     Route::get('/', function () {
-        if (auth()->user()->isAdmin()) {
+        if (auth()->user()->isAdmin() && ! auth()->user()->isDosen()) {
             return redirect()->route('admin.incomplete.index');
         }
 

@@ -14,7 +14,13 @@ class EnsureUserHasRole
         $user = $request->user();
         $expected = UserRole::tryFrom($role);
 
-        if (! $user || ! $expected || $user->role !== $expected) {
+        $hasAccess = match ($expected) {
+            UserRole::Admin => $user->isAdmin(),
+            UserRole::Dosen => $user->isDosen(),
+            default => false,
+        };
+
+        if (! $user || ! $expected || ! $hasAccess) {
             abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
 

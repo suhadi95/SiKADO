@@ -3,6 +3,7 @@
     'categories' => collect(),
     'statuses' => [],
     'filters' => [],
+    'compact' => false,
 ])
 
 @php
@@ -29,7 +30,7 @@
 @endphp
 
 <div
-    class="mb-3 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 lg:mb-4"
+    class="mb-3 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 {{ $compact ? 'lg:mb-0' : 'lg:mb-4' }}"
     x-data="{
         open: {{ $hasActiveFilter ? 'true' : 'false' }},
         isDesktop: window.innerWidth >= 1024,
@@ -99,8 +100,8 @@
             @endforeach
         </div>
 
-        <div class="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
-            <div class="col-span-2 lg:col-span-2">
+        <div class="grid grid-cols-2 gap-2 {{ $compact ? '' : 'lg:grid-cols-4 lg:gap-3' }}">
+            <div class="col-span-2">
                 <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Nama kegiatan</label>
                 <input
                     type="search"
@@ -188,8 +189,8 @@
             </div>
         </div>
 
-        <div class="flex flex-col gap-2 pt-0.5 sm:flex-row sm:items-end sm:justify-between">
-            <div class="sm:w-52">
+        <div class="flex flex-col gap-2 pt-0.5 {{ $compact ? '' : 'sm:flex-row sm:items-end sm:justify-between' }}">
+            <div class="{{ $compact ? '' : 'sm:w-52' }}">
                 <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Urutkan tanggal</label>
                 <select name="sort" class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500">
                     <option value="date_desc" @selected($sort === 'date_desc')>Tanggal terbaru</option>
@@ -201,7 +202,7 @@
                 <a href="{{ $action }}" class="rounded-lg border border-slate-200 px-4 py-2 text-center text-sm font-semibold text-slate-600 hover:bg-slate-50">
                     Reset
                 </a>
-                <button type="submit" class="flex-1 rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 sm:flex-none">
+                <button type="submit" class="flex-1 rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 {{ $compact ? '' : 'sm:flex-none' }}">
                     Terapkan
                 </button>
             </div>

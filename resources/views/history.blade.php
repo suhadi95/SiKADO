@@ -4,15 +4,16 @@
 @section('heading', 'Riwayat')
 
 @section('content')
-    <x-filter-bar
-        :action="route('history')"
-        :categories="$categories"
-        :statuses="$statuses"
-        :filters="$filters"
-    />
-
     <div class="lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
-        <div class="lg:order-2 lg:col-span-4 lg:sticky lg:top-20">
+        <div class="lg:order-2 lg:col-span-4 lg:space-y-4">
+            <x-filter-bar
+                :action="route('history')"
+                :categories="$categories"
+                :statuses="$statuses"
+                :filters="$filters"
+                :compact="true"
+            />
+
             <x-activity-period-summary
                 :summary="$summary"
                 :period-label="$periodLabel"

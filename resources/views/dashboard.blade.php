@@ -4,27 +4,27 @@
 @section('heading', 'Dashboard')
 
 @section('content')
-    <section class="mb-3 grid grid-cols-4 gap-1.5 lg:mb-5 lg:gap-4">
-        <div class="rounded-xl bg-white px-2 py-2 text-center shadow-sm ring-1 ring-slate-200/70 lg:rounded-2xl lg:px-5 lg:py-4 lg:text-left">
-            <p class="text-[10px] font-semibold leading-tight text-slate-500 lg:text-xs">Total Kegiatan</p>
-            <p class="mt-0.5 text-lg font-bold leading-none text-slate-900 lg:mt-1.5 lg:text-2xl">{{ $summary['total'] }}</p>
+    <section class="mb-3 grid grid-cols-4 gap-1.5 lg:hidden">
+        <div class="rounded-xl bg-white px-2 py-2 text-center shadow-sm ring-1 ring-slate-200/70">
+            <p class="text-[10px] font-semibold leading-tight text-slate-500">Total</p>
+            <p class="mt-0.5 text-lg font-bold leading-none text-slate-900">{{ $summary['total'] }}</p>
         </div>
-        <div class="rounded-xl bg-white px-2 py-2 text-center shadow-sm ring-1 ring-slate-200/70 lg:rounded-2xl lg:px-5 lg:py-4 lg:text-left">
-            <p class="text-[10px] font-semibold leading-tight text-slate-500 lg:text-xs">Butuh Bukti</p>
-            <p class="mt-0.5 text-lg font-bold leading-none text-amber-600 lg:mt-1.5 lg:text-2xl">{{ $summary['needs_evidence'] }}</p>
+        <div class="rounded-xl bg-white px-2 py-2 text-center shadow-sm ring-1 ring-slate-200/70">
+            <p class="text-[10px] font-semibold leading-tight text-slate-500">Bukti</p>
+            <p class="mt-0.5 text-lg font-bold leading-none text-amber-600">{{ $summary['needs_evidence'] }}</p>
         </div>
-        <div class="rounded-xl bg-white px-2 py-2 text-center shadow-sm ring-1 ring-slate-200/70 lg:rounded-2xl lg:px-5 lg:py-4 lg:text-left">
-            <p class="text-[10px] font-semibold leading-tight text-slate-500 lg:text-xs">Lengkap</p>
-            <p class="mt-0.5 text-lg font-bold leading-none text-emerald-600 lg:mt-1.5 lg:text-2xl">{{ $summary['complete'] }}</p>
+        <div class="rounded-xl bg-white px-2 py-2 text-center shadow-sm ring-1 ring-slate-200/70">
+            <p class="text-[10px] font-semibold leading-tight text-slate-500">Lengkap</p>
+            <p class="mt-0.5 text-lg font-bold leading-none text-emerald-600">{{ $summary['complete'] }}</p>
         </div>
-        <div class="rounded-xl bg-white px-2 py-2 text-center shadow-sm ring-1 ring-slate-200/70 lg:rounded-2xl lg:px-5 lg:py-4 lg:text-left">
-            <p class="text-[10px] font-semibold leading-tight text-slate-500 lg:text-xs">Kategori Aktif</p>
-            <p class="mt-0.5 text-lg font-bold leading-none text-brand-700 lg:mt-1.5 lg:text-2xl">{{ $summary['by_category']->where('is_active', true)->count() }}</p>
+        <div class="rounded-xl bg-white px-2 py-2 text-center shadow-sm ring-1 ring-slate-200/70">
+            <p class="text-[10px] font-semibold leading-tight text-slate-500">Kategori</p>
+            <p class="mt-0.5 text-lg font-bold leading-none text-brand-700">{{ $summary['by_category']->where('is_active', true)->count() }}</p>
         </div>
     </section>
 
     <div class="lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
-        <div class="lg:order-2 lg:col-span-4 lg:space-y-4">
+        <div class="flex flex-col lg:order-2 lg:col-span-4 lg:gap-4">
             <x-filter-bar
                 :action="route('dashboard')"
                 :categories="$categories"
@@ -34,13 +34,13 @@
             />
 
             @if ($summary['by_category']->isNotEmpty())
-                <section class="mb-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:mb-0 lg:p-4">
-                    <h2 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 lg:mb-3">Per kategori</h2>
-                    <div class="space-y-1.5 lg:space-y-2.5">
+                <section class="mb-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:hidden">
+                    <h2 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Per kategori</h2>
+                    <div class="space-y-1.5">
                         @foreach ($summary['by_category'] as $category)
                             <div class="flex items-center justify-between gap-2">
-                                <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
-                                    <span class="h-2 w-2 shrink-0 rounded-full lg:h-2.5 lg:w-2.5" style="background-color: {{ $category->color }}"></span>
+                                <div class="flex min-w-0 items-center gap-1.5">
+                                    <span class="h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $category->color }}"></span>
                                     <span class="truncate text-sm text-slate-700">{{ $category->name }}</span>
                                 </div>
                                 <span class="text-sm font-semibold tabular-nums text-slate-900">{{ $category->activities_count }}</span>
@@ -49,6 +49,10 @@
                     </div>
                 </section>
             @endif
+
+            <div class="hidden lg:block">
+                <x-activity-period-summary :summary="$summary" />
+            </div>
         </div>
 
         <div class="lg:order-1 lg:col-span-8">

@@ -35,7 +35,7 @@
         open: {{ $hasActiveFilter ? 'true' : 'false' }},
         isDesktop: window.innerWidth >= 1024,
         selectQuarter(q) {
-            this.$refs.quarterSelect.value = q ? String(q) : '';
+            this.$refs.quarterInput.value = q ? String(q) : '';
             if (q && !this.$refs.yearSelect.value) {
                 this.$refs.yearSelect.value = '{{ $currentYear }}';
             }
@@ -79,6 +79,7 @@
         x-cloak
     >
         {{-- Quick filter Triwulan 1-4 --}}
+        <input type="hidden" name="quarter" x-ref="quarterInput" value="{{ $selectedQuarter }}">
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="mr-1 text-[11px] font-semibold text-slate-500">Triwulan:</span>
             <button
@@ -101,7 +102,7 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2 {{ $compact ? '' : 'lg:grid-cols-4 lg:gap-3' }}">
-            <div class="col-span-2">
+            <div class="{{ $compact ? 'col-span-2' : 'col-span-2 lg:col-span-3' }}">
                 <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Nama kegiatan</label>
                 <input
                     type="search"
@@ -112,23 +113,7 @@
                 >
             </div>
 
-            <div>
-                <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Triwulan</label>
-                <select
-                    x-ref="quarterSelect"
-                    name="quarter"
-                    class="w-full rounded-lg border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:border-brand-500 focus:ring-brand-500"
-                >
-                    <option value="">Semua triwulan</option>
-                    @foreach ($quarters as $qNum => $qInfo)
-                        <option value="{{ $qNum }}" @selected((int) $selectedQuarter === $qNum)>
-                            {{ $qInfo['label'] }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
+            <div class="{{ $compact ? 'col-span-2' : '' }}">
                 <label class="mb-0.5 block text-[11px] font-semibold text-slate-500">Tahun</label>
                 <select
                     x-ref="yearSelect"

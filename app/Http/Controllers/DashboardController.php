@@ -44,6 +44,7 @@ class DashboardController extends Controller
                 'needs_evidence' => $needsEvidence,
                 'complete' => $complete,
                 'by_category' => $byCategory,
+                'category_with_activity' => $byCategory->where('is_active', true)->count(),
             ],
             'activities' => $activities,
             'categories' => Category::query()->forUser($user)->ordered()->get(),

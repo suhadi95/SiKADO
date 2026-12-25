@@ -5,7 +5,7 @@
 
 @section('content')
     <div class="lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
-        <div class="lg:order-2 lg:col-span-4 lg:space-y-4">
+        <div class="flex flex-col lg:order-2 lg:col-span-4 lg:gap-4">
             <x-filter-bar
                 :action="route('history')"
                 :categories="$categories"

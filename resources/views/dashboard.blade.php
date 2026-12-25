@@ -24,31 +24,34 @@
     </section>
 
     <div class="lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
-        @if ($summary['by_category']->isNotEmpty())
-            <section class="mb-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:order-2 lg:col-span-4 lg:sticky lg:top-20 lg:mb-0 lg:p-4">
-                <h2 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 lg:mb-3">Per kategori</h2>
-                <div class="space-y-1.5 lg:space-y-2.5">
-                    @foreach ($summary['by_category'] as $category)
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
-                                <span class="h-2 w-2 shrink-0 rounded-full lg:h-2.5 lg:w-2.5" style="background-color: {{ $category->color }}"></span>
-                                <span class="truncate text-sm text-slate-700">{{ $category->name }}</span>
-                            </div>
-                            <span class="text-sm font-semibold tabular-nums text-slate-900">{{ $category->activities_count }}</span>
-                        </div>
-                    @endforeach
-                </div>
-            </section>
-        @endif
-
-        <div class="{{ $summary['by_category']->isNotEmpty() ? 'lg:order-1 lg:col-span-8' : 'lg:col-span-12' }}">
+        <div class="lg:order-2 lg:col-span-4 lg:space-y-4">
             <x-filter-bar
                 :action="route('dashboard')"
                 :categories="$categories"
                 :statuses="$statuses"
                 :filters="$filters"
+                :compact="true"
             />
 
+            @if ($summary['by_category']->isNotEmpty())
+                <section class="mb-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:mb-0 lg:p-4">
+                    <h2 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 lg:mb-3">Per kategori</h2>
+                    <div class="space-y-1.5 lg:space-y-2.5">
+                        @foreach ($summary['by_category'] as $category)
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
+                                    <span class="h-2 w-2 shrink-0 rounded-full lg:h-2.5 lg:w-2.5" style="background-color: {{ $category->color }}"></span>
+                                    <span class="truncate text-sm text-slate-700">{{ $category->name }}</span>
+                                </div>
+                                <span class="text-sm font-semibold tabular-nums text-slate-900">{{ $category->activities_count }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+        </div>
+
+        <div class="lg:order-1 lg:col-span-8">
             <section class="space-y-2 lg:space-y-3">
                 <div class="flex items-center justify-between gap-2 px-0.5">
                     <div class="min-w-0">

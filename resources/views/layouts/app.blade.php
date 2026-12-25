@@ -31,25 +31,27 @@
         <script type="application/json" id="page-flash">@json($flashPayload)</script>
     @endif
 
-    <div class="app-shell mx-auto min-h-screen max-w-3xl">
+    @include('components.desktop-sidebar')
+
+    <div class="app-shell min-h-screen @auth lg:pl-64 @endauth">
         <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-            <div class="flex items-center justify-between px-3 py-2">
+            <div class="mx-auto flex max-w-3xl items-center justify-between px-3 py-2 lg:max-w-7xl lg:px-8 lg:py-3.5">
                 <div class="min-w-0">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-600">SiKADO</p>
-                    <h1 class="truncate text-base font-bold leading-tight text-slate-900">@yield('heading', 'Dashboard')</h1>
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-600 lg:hidden">SiKADO</p>
+                    <h1 class="truncate text-base font-bold leading-tight text-slate-900 lg:text-xl">@yield('heading', 'Dashboard')</h1>
                 </div>
                 <div x-data="pwaInstall" class="flex shrink-0 items-center gap-2">
                     <template x-if="canInstall && !installed">
                         <button
                             type="button"
                             @click="install"
-                            class="rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                            class="rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white lg:px-3 lg:py-1.5 lg:text-xs"
                         >
                             Pasang
                         </button>
                     </template>
                     @auth
-                        <form method="POST" action="{{ route('logout') }}">
+                        <form method="POST" action="{{ route('logout') }}" class="lg:hidden">
                             @csrf
                             <button
                                 type="submit"
@@ -63,7 +65,7 @@
             </div>
         </header>
 
-        <main class="px-3 py-3">
+        <main class="mx-auto max-w-3xl px-3 py-3 lg:max-w-7xl lg:px-8 lg:py-6">
             @yield('content')
         </main>
     </div>

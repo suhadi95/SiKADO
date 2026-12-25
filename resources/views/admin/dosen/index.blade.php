@@ -4,20 +4,31 @@
 @section('heading', 'Kelola Dosen')
 
 @section('content')
-    <form method="GET" action="{{ route('admin.dosen.index') }}" class="mb-3 flex gap-2">
-        <input
-            type="text"
-            name="q"
-            value="{{ $search }}"
-            placeholder="Cari nama atau email..."
-            class="w-full rounded-lg border-slate-200 bg-white px-2.5 py-2 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500"
+    <div class="mb-3 flex items-center gap-2 lg:mb-5 lg:justify-between">
+        <form method="GET" action="{{ route('admin.dosen.index') }}" class="flex flex-1 gap-2 lg:max-w-md">
+            <input
+                type="text"
+                name="q"
+                value="{{ $search }}"
+                placeholder="Cari nama atau email..."
+                class="w-full rounded-lg border-slate-200 bg-white px-2.5 py-2 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500"
+            >
+            <button type="submit" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200/70">
+                Cari
+            </button>
+        </form>
+        <a
+            href="{{ route('admin.dosen.create') }}"
+            class="hidden shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 lg:inline-flex"
         >
-        <button type="submit" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">
-            Cari
-        </button>
-    </form>
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Tambah Dosen
+        </a>
+    </div>
 
-    <div class="space-y-2">
+    <div class="space-y-2 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 xl:grid-cols-3">
         @forelse ($dosen as $item)
             <article class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
                 <div class="flex items-start justify-between gap-2">
@@ -85,7 +96,7 @@
 @section('fab')
     <a
         href="{{ route('admin.dosen.create') }}"
-        class="fab fixed bottom-20 right-[max(0.75rem,calc((100vw-48rem)/2+0.75rem))] z-20 flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg"
+        class="fab fixed bottom-20 right-[max(0.75rem,calc((100vw-48rem)/2+0.75rem))] z-20 flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg lg:hidden"
         aria-label="Tambah dosen"
     >
         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

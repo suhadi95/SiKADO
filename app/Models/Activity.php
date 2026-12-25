@@ -222,6 +222,16 @@ class Activity extends Model
             ->when($filters['month'] ?? null, function (Builder $q, $month) {
                 $q->whereMonth('activity_date', (int) $month);
             })
+            ->when($filters['quarter'] ?? null, function (Builder $q, $quarter) {
+                $quarter = (int) $quarter;
+                if ($quarter >= 1 && $quarter <= 4) {
+                    $startMonth = ($quarter - 1) * 3 + 1;
+                    $endMonth = $startMonth + 2;
+
+                    $q->whereMonth('activity_date', '>=', $startMonth)
+                        ->whereMonth('activity_date', '<=', $endMonth);
+                }
+            })
             ->when($filters['year'] ?? null, function (Builder $q, $year) {
                 $q->whereYear('activity_date', (int) $year);
             })

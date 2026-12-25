@@ -15,9 +15,12 @@ class IncompleteActivityController extends Controller
     {
         $sort = $request->input('sort');
 
+        $quarter = filter_var($request->input('quarter'), FILTER_VALIDATE_INT);
+
         $filters = [
             'name' => $request->string('name')->trim()->toString() ?: null,
             'user_id' => $request->input('user_id') ?: null,
+            'quarter' => ($quarter !== false && $quarter >= 1 && $quarter <= 4) ? $quarter : null,
             'month' => $request->input('month') ?: null,
             'year' => $request->input('year') ?: null,
             'status' => $request->input('status') ?: null,
@@ -42,6 +45,7 @@ class IncompleteActivityController extends Controller
             ->filter([
                 'name' => $filters['name'],
                 'user_id' => $filters['user_id'],
+                'quarter' => $filters['quarter'],
                 'month' => $filters['month'],
                 'year' => $filters['year'],
             ])

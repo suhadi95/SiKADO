@@ -7,7 +7,7 @@
     <form
         method="POST"
         action="{{ route('admin.dosen.update', $dosen) }}"
-        class="space-y-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70"
+        class="space-y-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:mx-auto lg:max-w-2xl lg:p-6"
         @submit="submitWithLoading($event, 'Menyimpan...')"
     >
         @csrf

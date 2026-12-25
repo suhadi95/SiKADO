@@ -1,4 +1,4 @@
-<nav class="bottom-nav border-t border-slate-200 bg-white/95 shadow-[0_-2px_12px_rgba(15,23,42,0.05)] backdrop-blur">
+<nav class="bottom-nav border-t border-slate-200 bg-white/95 shadow-[0_-2px_12px_rgba(15,23,42,0.05)] backdrop-blur lg:hidden">
     @auth
         @php
             $user = auth()->user();

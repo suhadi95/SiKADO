@@ -20,6 +20,8 @@ class HistoryController extends Controller
         $filters = [
             'name' => $request->string('name')->trim()->toString() ?: null,
             'category_id' => $request->input('category_id') ?: null,
+            'quarter' => $this->validQuarter($request->input('quarter')),
+            'year' => $this->validYear($request->input('year')),
             'date_from' => $this->validDate($request->input('date_from')),
             'date_to' => $this->validDate($request->input('date_to')),
             'status' => $request->input('status') ?: null,
@@ -86,6 +88,8 @@ class HistoryController extends Controller
     {
         $from = $filters['date_from'] ?? null;
         $to = $filters['date_to'] ?? null;
+        $quarter = $filters['quarter'] ?? null;
+        $year = $filters['year'] ?? null;
 
         if ($from && $to) {
             if ($from === $to) {
@@ -105,7 +109,39 @@ class HistoryController extends Controller
             return 'Sampai '.Carbon::parse($to)->translatedFormat('d M Y');
         }
 
+        if ($quarter) {
+            $quarterMonths = match ((int) $quarter) {
+                1 => 'Jan–Mar',
+                2 => 'Apr–Jun',
+                3 => 'Jul–Sep',
+                4 => 'Okt–Des',
+                default => '',
+            };
+
+            return $year
+                ? "Triwulan {$quarter} {$year} ({$quarterMonths})"
+                : "Triwulan {$quarter} ({$quarterMonths})";
+        }
+
+        if ($year) {
+            return "Tahun {$year}";
+        }
+
         return null;
+    }
+
+    protected function validQuarter(mixed $value): ?int
+    {
+        $quarter = filter_var($value, FILTER_VALIDATE_INT);
+
+        return ($quarter !== false && $quarter >= 1 && $quarter <= 4) ? $quarter : null;
+    }
+
+    protected function validYear(mixed $value): ?int
+    {
+        $year = filter_var($value, FILTER_VALIDATE_INT);
+
+        return ($year !== false && $year >= 2000 && $year <= 2100) ? $year : null;
     }
 
     protected function validDate(mixed $value): ?string

@@ -72,8 +72,8 @@
         </div>
     @endif
 
-    <div class="space-y-3" x-data="{ editingCategory: null }">
-        <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
+    <div class="space-y-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0" x-data="{ editingCategory: null }">
+        <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:col-span-6 lg:p-5">
             <div class="mb-2.5 flex items-start justify-between gap-2">
                 <div class="min-w-0">
                     <h2 class="text-sm font-bold text-slate-900">Folder Google Drive</h2>
@@ -209,7 +209,8 @@
             </div>
         </section>
 
-        <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
+        <div class="space-y-3 lg:col-span-6 lg:space-y-4">
+        <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:p-5">
             <h2 class="text-sm font-bold text-slate-900">Kategori Kegiatan</h2>
             <p class="mt-0.5 text-[11px] text-slate-500">Klasifikasi kegiatan Anda.</p>
 
@@ -368,5 +369,6 @@
         </section>
 
         @include('components.password-form')
+        </div>
     </div>
 @endsection

@@ -67,11 +67,27 @@ class DashboardController extends Controller
         return [
             'name' => $request->string('name')->trim()->toString() ?: null,
             'category_id' => $request->input('category_id') ?: null,
+            'quarter' => $this->validQuarter($request->input('quarter')),
+            'year' => $this->validYear($request->input('year')),
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
             'status' => $request->input('status') ?: null,
             'sort' => $sort === 'date_asc' ? 'date_asc' : 'date_desc',
         ];
+    }
+
+    protected function validQuarter(mixed $value): ?int
+    {
+        $quarter = filter_var($value, FILTER_VALIDATE_INT);
+
+        return ($quarter !== false && $quarter >= 1 && $quarter <= 4) ? $quarter : null;
+    }
+
+    protected function validYear(mixed $value): ?int
+    {
+        $year = filter_var($value, FILTER_VALIDATE_INT);
+
+        return ($year !== false && $year >= 2000 && $year <= 2100) ? $year : null;
     }
 
     protected function validDate(mixed $value): ?string

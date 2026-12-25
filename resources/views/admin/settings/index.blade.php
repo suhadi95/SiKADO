@@ -4,8 +4,8 @@
 @section('heading', 'Pengaturan Google API')
 
 @section('content')
-    <div class="space-y-3">
-        <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
+    <div class="space-y-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+        <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:col-span-6 lg:p-5">
             <div class="mb-2.5 flex items-start justify-between gap-2">
                 <div class="min-w-0">
                     <h2 class="text-sm font-bold text-slate-900">Kredensial Google Drive</h2>
@@ -171,6 +171,7 @@
             </form>
         </section>
 
+        <div class="space-y-3 lg:col-span-6 lg:space-y-4">
         @include('components.password-form')
 
         <section class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
@@ -358,5 +359,6 @@
                 @endif
             </p>
         </section>
+        </div>
     </div>
 @endsection

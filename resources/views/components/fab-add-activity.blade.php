@@ -1,6 +1,6 @@
 <a
     href="{{ route('activities.create') }}"
-    class="fab-add tap"
+    class="fab-add tap lg:hidden"
     aria-label="Tambah kegiatan"
 >
     {{-- Mobile: lingkaran + label --}}
